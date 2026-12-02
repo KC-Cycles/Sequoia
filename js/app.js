@@ -3,7 +3,7 @@ import { EXERCISES } from './data/exercises.js';
 import { SESSIONS, GROUPS } from './data/sessions.js';
 import { NOTES } from './data/notes.js';
 import { figureSVG } from './figures.js';
-import { num, nextTarget, lastEntries, recommend, status, week, liftTable, logText, localDate, withoutLoggedLifts, volume, compare, adviseSet, itemFeel, pingPlan, duePing } from './engine.js';
+import { num, nextTarget, lastEntries, recommend, status, week, liftTable, logText, localDate, withoutLoggedLifts, volume, compare, adviseSet, itemFeel, pingPlan, duePing, forPlace, byPlace, homeTarget, parseKit } from './engine.js';
 import { createStore } from './store.js';
 import { insights, weekly, muscleSets, cardio, lifts, MUSCLE_ORDER, MUSCLE_NAME, WEEKLY_SETS, riegel, timeText, paceText } from './coach.js';
 import { VERSION } from './version.js';
@@ -57,12 +57,16 @@ function startSession(id) {
 }
 function ensureActive(s) {
   const a = st.active;
-  a.sets = a.sets || {}; a.checks = a.checks || {}; a.feel = a.feel || {}; a.why = a.why || {};
+  a.sets = a.sets || {}; a.checks = a.checks || {}; a.feel = a.feel || {}; a.why = a.why || {}; a.reps = a.reps || {};
+  const home = s.place === 'home';
   for (const it of libItems(s)) {
     if (!Array.isArray(a.sets[it.ex]) || a.sets[it.ex].length !== it.sets) {
-      const t = nextTarget(st.history, EXERCISES[it.ex], it);
+      // At home: a weight she owns and a rep target inside the item's range. At the gym: what she lifted at home is left out.
+      const t = home ? homeTarget(st.history, EXERCISES[it.ex], it, st.kit, SESSIONS) : nextTarget(byPlace(st.history, SESSIONS).gym, EXERCISES[it.ex], it);
+      const reps = home && num(t.reps) !== null ? t.reps : it.reps;
       a.why[it.ex] = t.why;
-      a.sets[it.ex] = Array.from({ length: it.sets }, () => ({ w: t.weight === null ? '' : String(t.weight), r: String(it.reps), done: false }));
+      a.reps[it.ex] = reps;
+      a.sets[it.ex] = Array.from({ length: it.sets }, () => ({ w: t.weight === null ? '' : String(t.weight), r: String(reps), done: false }));
     }
   }
   for (const it of warmItems(s)) {
@@ -164,16 +168,22 @@ function muscleScore(m, target) {
     + '<div class="leafs" aria-hidden="true">' + MUSCLE_ORDER.map(k => '<i data-region="' + REGION[k] + '" class="' + (m[k] >= target ? 'full' : m[k] > 0 ? 'on' : '') + '"></i>').join('') + '</div></div>'
     + '<div class="legend3" aria-hidden="true"><span data-region="legs">Legs</span><span data-region="upper">Upper body</span><span data-region="core">Core</span><span class="goalkey">Target</span></div>';
 }
+// Where she is training today. At home the coach picks only from sessions that need the home kit.
+function placeControl() {
+  const btn = (p, label) => '<button type="button" data-place="' + p + '" aria-pressed="' + (st.place === p) + '"' + (st.place === p ? ' class="on"' : '') + '>' + label + '</button>';
+  return '<div class="chips" id="place" role="group" aria-label="Where you are training">' + btn('gym', 'Gym') + btn('home', 'Home') + '</div>'
+    + (st.place === 'home' && !st.kit.length ? '<p class="small place-ask" id="kit-ask">Tell Sequoia which weights you have at home in <a href="#settings">Settings</a>, so every target is one you own.</p>' : '');
+}
 function renderToday() {
   const now = Date.now(), ext = outsideLoad();
-  const rec = recommend(SESSIONS, EXERCISES, st.history, now, ext);
+  const rec = recommend(forPlace(SESSIONS, st.place), EXERCISES, st.history, now, ext, SESSIONS);
   const where = status(st.history, EXERCISES, now, ext);
   const s = rec.sessionId ? byId(rec.sessionId) : null;
   const act = st.active && st.active.start ? activeSession() : null;
   const days = week(st.history, now), m7 = muscleSets(st.history, EXERCISES, now, 7);
   const note = NOTES[(Math.floor((now - new Date(now).getTimezoneOffset() * 60000) / 864e5) + noteShift) % NOTES.length];
   const today = localDate(now);
-  const about = x => '<p class="about" id="today-about"><strong>What it trains:</strong> ' + esc((GROUPS[x.group] || {}).about || '') + '</p>';
+  const about = x => '<p class="about" id="today-about"><strong>What it trains:</strong> ' + esc((GROUPS[(x.place === 'home' && x.kind) || x.group] || {}).about || '') + '</p>';
   let hero;
   if (act) {
     hero = '<section class="hero ' + tone(act) + '">' + TOPO + '<div class="eyebrow">In progress</div><h1 id="today-title">' + esc(act.title) + '</h1>'
@@ -195,7 +205,7 @@ function renderToday() {
       + '<div class="btns">' + (nx ? '<button class="ghost" type="button" id="start-next" data-id="' + esc(nx.id) + '">Start it anyway</button>' : '') + '<a class="ghost" href="#library">Browse the library</a></div></section>';
   }
   const rings = d => { const seen = new Set(); for (const a of outsideSeen()) if (localDate(actEnd(a)) === d.date) seen.add(a.sport); return [...seen].slice(0, 3).map(k => '<span class="ring" title="' + esc(k) + '"></span>').join(''); };
-  $('view-today').innerHTML = '<div class="wrap"><header class="top"><div class="eyebrow">' + esc(nice(today)) + '</div><h1 style="margin-top:6px">Today</h1></header><main style="margin-top:14px">' + hero
+  $('view-today').innerHTML = '<div class="wrap"><header class="top"><div class="eyebrow">' + esc(nice(today)) + '</div><h1 style="margin-top:6px">Today</h1></header><main style="margin-top:14px">' + placeControl() + hero
     + '<section class="card" id="where"><h2>Where you are</h2>' + whereRow('Legs', where.lower) + whereRow('Upper body', where.upper)
     + '<h3 style="margin-top:16px">Last seven days</h3>' + recentList(now)
     + '<div class="week">' + days.map(d => '<div class="day' + (d.date === today ? ' today' : '') + (d.sessions.length ? ' lifted' : rings(d) ? ' moved' : '') + '"><div class="d">' + d.label + '</div><div class="n">' + Number(d.date.slice(8)) + '</div><div class="dots">'
@@ -233,7 +243,7 @@ function renderWorkout() {
         + '<input class="r" type="number" inputmode="numeric" min="0" step="1" value="' + esc(x.r) + '" aria-label="' + esc(ex.name) + ' set ' + (i + 1) + ' ' + repUnit(it) + '">'
         + '<button type="button" class="check" data-b="' + bi + '" aria-pressed="false" aria-label="Confirm ' + esc(ex.name) + ' set ' + (i + 1) + '">✓</button></div>').join('');
       html += '<div class="ex" data-ex="' + esc(it.ex) + '"><div class="ex-head"><div class="ex-fig">' + figureSVG(ex.fig || it.ex, { animate: anim, label: ex.name }) + '</div><div>'
-        + '<div class="ex-name"><span class="lab">' + esc(it.lab || '') + '</span>' + esc(ex.name) + '</div><div class="rx">' + esc(rxText(it)) + '</div>'
+        + '<div class="ex-name"><span class="lab">' + esc(it.lab || '') + '</span>' + esc(ex.name) + '</div><div class="rx">' + esc(it.sets + ' × ' + ((a.reps && a.reps[it.ex]) || it.reps) + perText(it)) + (s.place === 'home' && unit && it.top ? ', working up to ' + it.top : '') + '</div>'
         + (it.note ? '<p class="note">' + esc(it.note) + '</p>' : '') + '</div></div>'
         + (unit && t0 !== '' ? '<p class="target">Target <b>' + esc(t0) + ' ' + esc(unit) + '</b>. ' + esc(a.why[it.ex] || '') + '</p>' : '')
         + (le && !unit ? '<p class="target">Last time: ' + esc(le.sets.filter(x => x.done).map(x => x.r).join(', ')) + ' ' + repUnit(it) + '.</p>' : '')
@@ -297,7 +307,7 @@ function buildItems(s) {
   return libItems(s).map(it => {
     const ex = EXERCISES[it.ex];
     const sets = a.sets[it.ex].map(x => ({ w: ex.unit ? num(x.w) : null, r: num(x.r), done: !!x.done, feel: FEEL[x.feel] ? x.feel : '' }));
-    return { ex: it.ex, name: ex.name, unit: ex.unit, reps: it.reps, per: it.per || '', feel: itemFeel(sets), sets };
+    return { ex: it.ex, name: ex.name, unit: ex.unit, reps: (a.reps && num(a.reps[it.ex])) || it.reps, per: it.per || '', feel: itemFeel(sets), sets };
   });
 }
 // "You lifted 4,200 lb today, about the weight of a pickup truck."
@@ -353,7 +363,9 @@ function renderLibrary() {
     + '<li><strong>Half-body and whole-body sessions</strong> let every muscle work about twice a week.</li>'
     + '<li><strong>Your arms are covered.</strong> They are trained inside the pull and push days.</li>'
     + '</ul></div></details></details>';
-  for (const g of Object.keys(GROUPS)) {
+  const order = Object.keys(GROUPS);
+  if (st.place === 'home') order.unshift(order.splice(order.indexOf('home'), 1)[0]);
+  for (const g of order) {
     const rows = SESSIONS.filter(s => s.group === g && fits(s));
     if (!rows.length) continue;
     html += '<section class="card group"><h2>' + esc(GROUPS[g].label) + '</h2><details class="about"><summary>About these</summary><ul class="points small" style="font-size:15px"><li><strong>What it is:</strong> ' + esc(GROUPS[g].about) + '</li><li><strong>Choose it when:</strong> ' + esc(GROUPS[g].when) + '</li></ul></details>' + rows.map(s => {
@@ -381,7 +393,7 @@ function lifetimeLine(h) {
   return lb.toLocaleString('en-US') + ' lb lifted so far' + (c ? ', about the weight of ' + c.text + '.' : '.');
 }
 function renderProgress() {
-  const rows = liftTable(st.history, EXERCISES, SESSIONS), h = st.history;
+  const rows = liftTable(st.history, EXERCISES, SESSIONS, st.kit), h = st.history;
   $('view-progress').innerHTML = '<div class="wrap"><header class="top"><div class="eyebrow">Progress</div><h1 style="margin-top:6px">What you have lifted</h1><p class="lede">'
     + (h.length ? h.length + (h.length === 1 ? ' session' : ' sessions') + ' logged. Most recent: ' + esc(nice(h[0].date)) + '.' : 'Nothing logged yet. Finish a session and it shows up here.') + '</p></header><main>'
     + '<section class="card" id="tree"><h2>Your tree</h2><p class="small" style="margin-top:6px;font-size:15px">Every session you log adds a growth ring. ' + (h.length ? h.length + (h.length === 1 ? ' ring' : ' rings') + ' so far.' : 'Yours starts with the first one.') + '</p>' + yourTree(h)
@@ -535,9 +547,25 @@ function disconnectSync() {
   renderSettings(); toast('Key removed from this phone. Your log is still here.');
 }
 
+// The weights she owns at home, typed once. They stay on this phone.
+function kitWords(kit) { return kit.length > 1 ? kit.slice(0, -1).join(', ') + ' and ' + kit[kit.length - 1] + ' lb' : kit.length ? kit[0] + ' lb' : ''; }
+function kitCard() {
+  return '<section class="card" id="kit-card"><h2>Home weights</h2>'
+    + '<p style="margin-top:6px" id="kit-now">' + (st.kit.length ? 'Saved: <strong>' + esc(kitWords(st.kit)) + '</strong>.' : 'None saved yet.') + '</p>'
+    + '<ul class="points small" style="font-size:15px"><li><strong>What it does:</strong> when Today is set to Home, every weight target is one of these.</li><li><strong>What to type:</strong> the weight of each pair of dumbbells you have, such as 25, 12, 5, 3.</li><li><strong>Where it lives:</strong> on this phone only.</li></ul>'
+    + '<label class="small" for="kit-in" style="display:block;margin-top:10px">Dumbbell weights in lb</label><input id="kit-in" type="text" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(st.kit.join(', ')) + '">'
+    + '<div class="btns"><button class="solid" id="kit-save" type="button">Save weights</button></div></section>';
+}
+function saveKit() {
+  const text = $('kit-in').value, kit = parseKit(text);
+  if (text.trim() && !kit.length) return toast('Type weights as numbers, like 25, 12, 5, 3.');
+  store.setKit(kit);
+  renderSettings();
+  toast(kit.length ? 'Saved: ' + kitWords(kit) + '.' : 'Home weights cleared.');
+}
 function renderSettings() {
   $('view-settings').innerHTML = '<div class="wrap"><header class="top"><div class="eyebrow">Settings</div><a class="ghost done" id="settings-done" href="#today">Done</a><h1 style="margin-top:6px">Your log, your phone</h1><p class="lede">' + (sync ? 'Your log is kept on this phone and backed up to your private repository.' : 'Everything you log is kept on this phone. Nothing is sent anywhere.') + '</p></header><main>'
-    + syncCard()
+    + syncCard() + kitCard()
     + '<details class="card fold" id="advanced"><summary>Advanced: manual backup</summary><p class="small" style="margin-top:6px">Private sync already saves your log after every session. These are a manual fallback.</p>'
     + '<section class="inner"><h2>Back up</h2><p style="margin-top:6px">Copy a backup now and then and paste it somewhere safe, such as a note.</p><div class="btns"><button class="ghost" id="copy-backup" type="button">Copy full backup</button></div></section>'
     + '<section class="inner"><h2>Restore</h2><p style="margin-top:6px">Paste a backup to replace the log on this phone.</p><label class="small" for="restore-in" style="display:block;margin-top:8px">Backup text</label><textarea id="restore-in"></textarea><div class="btns"><button class="ghost" id="restore-btn" type="button">Replace my log with this backup</button></div></section>'
@@ -575,7 +603,7 @@ function answerFeel(feel) {
   if (!asking || !a || !a.sets[asking.ex]) return;
   const sets = a.sets[asking.ex], x = sets[asking.i], ex = EXERCISES[asking.ex];
   x.feel = feel;
-  const adv = adviseSet(feel, ex.unit ? x.w : null, ex.step);
+  const s = activeSession(), adv = adviseSet(feel, ex.unit ? x.w : null, ex.step, !!s && s.place === 'home');
   const left = sets.some((y, j) => j > asking.i && !y.done);
   if (adv.next !== null && left) {
     sets.forEach((y, j) => { if (j > asking.i && !y.done) y.w = String(adv.next); });
@@ -690,6 +718,9 @@ document.addEventListener('click', ev => {
   if (t.closest('#auto-start') && a) { wakeAudio(); begin(); a.auto = true; store.save(); syncWorkout(); if (!runNext(null)) toast('Every timed step is already done.'); return; }
   if (t.closest('#start-short')) return startSession(t.closest('#start-short').dataset.id);
   if (t.closest('#note-next')) { noteShift++; return renderToday(); }
+  const plc = t.closest('#place [data-place]');
+  if (plc) { store.setPlace(plc.dataset.place); return renderToday(); }
+  if (t.closest('#kit-save')) return saveKit();
   const typ = t.closest('#lib-type [data-type]');
   if (typ) { libType = typ.dataset.type; return renderLibrary(); }
   const fil = t.closest('#lib-filter [data-max]');

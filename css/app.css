@@ -259,7 +259,7 @@ textarea{width:100%;min-height:110px;border:2px solid var(--line);border-radius:
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend .dot{display:inline-block}
 
-#sync input{width:100%;margin-top:4px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
+#sync input,#kit-card input{width:100%;margin-top:4px;padding:11px 12px;border:1px solid var(--line);border-radius:12px;background:var(--bg);font-size:16px}
 #sync .btns{flex-wrap:wrap}
 
 /* Pull to refresh */
@@ -280,6 +280,8 @@ header.top .done{position:absolute;top:14px;right:16px;color:var(--on-page);bord
 .chips{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .chips button{border:2px solid var(--on-page);background:color-mix(in srgb,var(--page) 60%,transparent);color:var(--on-page);border-radius:99px;padding:8px 14px;font-weight:700;font-size:14px}
 .chips button.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.place-ask{margin:-4px 0 12px;color:var(--on-page);font-size:15px}
+.place-ask a{color:inherit;font-weight:700}
 details.fold{margin-top:0}
 details.fold>summary{color:var(--ink);font-family:var(--display);font-size:19px;padding:0}
 details.about{margin-top:4px}
