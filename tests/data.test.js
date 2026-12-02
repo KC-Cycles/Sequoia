@@ -8,9 +8,9 @@ const MUSCLES = ['quads', 'glutes', 'hams', 'back', 'chest', 'shoulders', 'arms'
 const PER = [undefined, 'side', 'sec', 'steps', 'sec / side', 'steps / side', 'each letter'];
 const libraryItems = SESSIONS.flatMap(s => s.blocks.flatMap(b => b.items.filter(i => i.ex).map(i => ({ s: s.id, ...i }))));
 
-test('there are 50 sessions with unique ids and a known group', () => {
-  assert.equal(SESSIONS.length, 50);
-  assert.equal(new Set(SESSIONS.map(s => s.id)).size, 50);
+test('there are 55 sessions with unique ids and a known group', () => {
+  assert.equal(SESSIONS.length, 55);
+  assert.equal(new Set(SESSIONS.map(s => s.id)).size, 55);
   for (const s of SESSIONS) {
     assert.ok(GROUPS[s.group], s.id + ' group');
     assert.ok(['lower', 'upper', 'whole'].includes(s.lean), s.id + ' lean');
@@ -53,6 +53,7 @@ test('sessions run 42 to 50 minutes, and the two short ones run 25', () => {
   for (const s of SESSIONS) {
     if (s.group === 'short') assert.equal(s.minutes, 25, s.id);
     else if (s.group === 'pair' || s.group === 'thirty') assert.equal(s.minutes, 30, s.id);
+    else if (s.group === 'home') assert.equal(s.minutes, 35, s.id);
     else if (s.group === 'mobility') assert.ok(s.minutes >= 15 && s.minutes <= 25, s.id);
     else if (s.cardio) assert.ok(s.minutes >= 15 && s.minutes <= 90, s.id + ' ' + s.minutes);
     else assert.ok(s.minutes >= 42 && s.minutes <= 50, s.id + ' ' + s.minutes);
@@ -61,7 +62,7 @@ test('sessions run 42 to 50 minutes, and the two short ones run 25', () => {
 });
 
 test('the library matches the design: 4 squat, 4 hinge, 3 pull, 3 push, 4 whole, 2 tone, 2 short', () => {
-  const want = { squat: 4, hinge: 4, pull: 3, push: 3, whole: 4, tone: 2, short: 2, pair: 3, thirty: 4, run: 5, swim: 8, bike: 5, mobility: 3 };
+  const want = { squat: 4, hinge: 4, pull: 3, push: 3, whole: 4, tone: 2, short: 2, pair: 3, thirty: 4, home: 5, run: 5, swim: 8, bike: 5, mobility: 3 };
   for (const [g, n] of Object.entries(want)) assert.equal(SESSIONS.filter(s => s.group === g).length, n, g);
 });
 
@@ -186,4 +187,48 @@ test('every step of every session has a stick figure, not only the lifts', () =>
     if (i.ex) continue;
     assert.ok(i.fig && ALLFIGS[i.fig], s.id + '/' + i.id + ' (' + i.name + ') has no figure');
   }
+});
+
+// ---- sessions for the kit at home ----
+const HOME = SESSIONS.filter(s => s.group === 'home');
+const NEW_AT_HOME = ['dbsquat', 'floorpress', 'pullover', 'latraise', 'glutebridge', 'hamwalk', 'bandrow', 'pullapart', 'bandrot'];
+// Everything a home session may ask for: pairs of dumbbells, flat bands with no anchor, a yoga block, the floor, a sofa or chair.
+const HOME_OK = new Set(NEW_AT_HOME.concat(['rdl', 'slrdl', 'row', 'press', 'hammer', 'tri', 'goblet', 'revlunge', 'bulgarian', 'pushup', 'carry', 'deadbug', 'sideplank', 'plank', 'ytw']));
+
+test('home sessions cover squat, hinge, pull, push and whole body, and lead the rotation at home', () => {
+  assert.deepEqual(HOME.map(s => s.kind).sort(), ['hinge', 'pull', 'push', 'squat', 'whole']);
+  for (const s of HOME) {
+    assert.equal(s.place, 'home', s.id);
+    assert.equal(s.strength, true, s.id);
+    assert.equal(s.lean, s.kind === 'whole' ? 'whole' : s.kind === 'squat' || s.kind === 'hinge' ? 'lower' : 'upper', s.id);
+  }
+});
+
+test('only home sessions are marked as home, and one mobility flow works anywhere', () => {
+  assert.deepEqual(SESSIONS.filter(s => s.place === 'home').map(s => s.id).sort(), HOME.map(s => s.id).sort());
+  assert.deepEqual(SESSIONS.filter(s => s.place && s.place !== 'home').map(s => [s.id, s.place]), [['mob-hips', 'any']]);
+});
+
+test('a home session uses only exercises that need the home kit', () => {
+  for (const s of HOME) for (const b of s.blocks) for (const i of b.items.filter(x => x.ex)) assert.ok(HOME_OK.has(i.ex), s.id + ' uses ' + i.ex);
+  for (const id of NEW_AT_HOME) assert.ok(HOME.some(s => s.blocks.some(b => b.items.some(i => i.ex === id))), id + ' is used at home');
+});
+
+test('home copy never sends her to gym equipment', () => {
+  assert.equal(HOME.length, 5);
+  for (const s of HOME) assert.ok(!/barbell|cable|machine|kettlebell|bench|\bbox\b|pull-up bar|rack|treadmill|stair/i.test(JSON.stringify(s)), s.id);
+  for (const id of NEW_AT_HOME) assert.ok(!/barbell|cable|machine|kettlebell|bench|\bbox\b|pull-up bar|rack/i.test(JSON.stringify(EXERCISES[id])), id);
+});
+
+test('every weighted home lift has a rep range to climb, and every home warm-up starts on the walking pad', () => {
+  assert.equal(HOME.length, 5);
+  for (const s of HOME) {
+    for (const b of s.blocks) for (const i of b.items.filter(x => x.ex && EXERCISES[x.ex].unit)) assert.ok(Number.isInteger(i.top) && i.top > i.reps, s.id + '/' + i.ex + ' top ' + i.top);
+    assert.equal(s.blocks[0].items[0].id, 'pad', s.id);
+    assert.ok(s.blocks[0].items[0].timer >= 120, s.id);
+  }
+});
+
+test('gym sessions carry no rep range, so their targets work as before', () => {
+  for (const s of SESSIONS.filter(x => x.group !== 'home')) for (const b of s.blocks) for (const i of b.items) assert.equal(i.top, undefined, s.id);
 });

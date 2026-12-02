@@ -139,7 +139,7 @@ export function homeTarget(history, ex, item, kit, sessions) {
   if (last.feel === 'hard') return { weight: base, reps: aimed, why: 'Same again: last time felt too hard.' };
   if (!clean(last)) return { weight: base, reps: aimed, why: 'Same again: finish every rep before adding more.' };
   if (aimed < top) return { weight: base, reps: aimed + 1, why: 'One more rep: you hit every rep last time.' };
-  if (up === undefined) return { weight: base, reps: top, why: 'This is your heaviest weight. Slow each lowering to four counts to keep it hard.' };
+  if (up === undefined) return { weight: base, reps: top, why: /sec|steps/.test(item.per || '') ? 'This is your heaviest weight, at the top of the range. Hold it there and keep it tidy.' : 'This is your heaviest weight. Slow each lowering to four counts to keep it hard.' };
   if (up > base * BIG_JUMP) {
     const before = prior[1];
     const twice = before && sustained(before) === base && num(before.reps) >= top && before.feel !== 'hard' && clean(before);

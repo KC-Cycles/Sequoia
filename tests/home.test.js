@@ -236,3 +236,12 @@ test('the lift table keeps the gym target for a lift done in both places', () =>
   assert.equal(row.best, 20);
   assert.equal(row.last, 12);
 });
+
+test('a carry or a hold on the heaviest weight is not told to slow its lowering', () => {
+  const carry = { ex: 'row', sets: 2, reps: 20, top: 30, per: 'steps / side', start: 25 };
+  const done = item('row', 25, 30, 2);
+  const t = homeTarget([sess('home-hinge', 50, [done])], EX.row, carry, KIT, ALL);
+  assert.deepEqual([t.weight, t.reps], [25, 30]);
+  assert.ok(!/lowering|counts/.test(t.why), t.why);
+  assert.match(t.why, /heaviest/);
+});

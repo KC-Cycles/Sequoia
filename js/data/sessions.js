@@ -26,6 +26,9 @@ export const GROUPS = {
   thirty: { label: 'Thirty-minute strength', short: '30 min', tone: 'whole',
     about: 'A main lift and two quick supersets in half an hour. Each one is the short version of a squat, hinge, pull or push day and counts as that day in your rotation.',
     when: 'You want real strength work and only have thirty minutes.' },
+  home: { label: 'At home', short: 'Home', tone: 'whole',
+    about: 'Sessions for the kit at home: pairs of dumbbells, long resistance bands, a yoga block and a walking pad. Each one is a squat, hinge, pull, push or whole-body day, and counts as that day in your rotation.',
+    when: 'You are training at home. Set the switch on Today to Home and the coach picks from these.' },
   run: { label: 'Runs', short: 'Run', tone: 'lower',
     about: 'Guided runs with a timer that pings at halfway and at the end. Most are easy on purpose: easy running builds the engine, and a little speed keeps your legs quick.',
     when: 'It is a run day. Your watch and Strava keep the record; these tell you how long to go and how hard.' },
@@ -50,6 +53,9 @@ const bwsquat = { id: 'bwsquat', name: 'Bodyweight squat', rx: '10', sets: 1, no
 const bridge = { id: 'bridge', name: 'Glute bridge', rx: '12', sets: 1, note: 'Feet flat, ribs down. Squeeze for one second at the top.' };
 const openbook = { id: 'openbook', name: 'Open book rotation', rx: '6 / side', sets: 1, note: 'Lie on your side with knees bent and stacked. Sweep the top arm open across your chest and follow it with your eyes.' };
 const hinge = { id: 'hinge', name: 'Hip hinge drill', rx: '10', sets: 1, note: 'Hands on your hips, soft knees. Push your hips back until your hamstrings pull tight, then stand tall.' };
+// At home: the walking pad opens every session.
+const pad = { id: 'pad', name: 'Walking pad', rx: '3:00', sets: 1, timer: 180, note: 'Brisk enough that talking takes a little effort. No pad today? March on the spot.' };
+const homepush = { id: 'easypush', name: 'Easy push-ups', rx: '8', sets: 1, note: 'Hands on the sofa arm or the back of a sturdy chair. Smooth reps to warm your elbows and shoulders.' };
 const rope = (sets) => ({ id: 'rope', name: 'Battle rope waves', rx: sets + ' x 20 sec', sets, timer: 20, note: 'Quarter squat, tall chest, fast alternating waves. Rest 40 seconds between efforts.' });
 
 export const SESSIONS = [
@@ -893,7 +899,7 @@ export const SESSIONS = [
   }
   ,
   {
-    id: 'mob-hips', group: 'mobility', lean: 'whole', strength: false, cardio: true, minutes: 15,
+    id: 'mob-hips', group: 'mobility', place: 'any', lean: 'whole', strength: false, cardio: true, minutes: 15,
     title: "Hips and ankles",
     sub: "A 15-minute timed flow for the joints that riding and sitting tighten most.",
     blocks: [
@@ -1038,12 +1044,113 @@ export const SESSIONS = [
         items: [{ id: "sight", name: "Sighting", rx: "2 × 25 m, rest 20 sec", sets: 2, fig: "sight", note: "Twice each length, lift just your eyes forward, then turn to breathe as usual.",
             how: ["As one arm reaches forward, press on it lightly and lift only your eyes above the surface.", "Glance at a target, then roll your head to the side for your normal breath.", "Drop your head straight back down and kick a little harder for two strokes.", "Common fault: lifting your whole head and breathing forward."] }] }
     ]
+  },
+  // ---- At home: pairs of dumbbells, flat bands, a yoga block and a walking pad. Weighted lifts carry a rep range
+  // (reps to top), because with fixed weights the reps climb before the weight does. Starting weights are generic.
+  {
+    id: 'home-squat', group: 'home', kind: 'squat', place: 'home', lean: 'lower', strength: true, minutes: 35,
+    title: 'Squat day at home',
+    sub: 'Dumbbell front squats, split squats off the sofa, hamstring walkouts and arms.',
+    blocks: [
+      { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 5, rest: 0, how: 'Three brisk minutes on the walking pad, then rehearse the squat.', cheer: 'Warm. Pick up the dumbbells.',
+        items: [pad, bwsquat, bridge] },
+      { tag: 'A', name: 'Dumbbell front squat', kind: 'Main lift · rest 75 sec', min: 10, rest: 75, how: 'Four sets. Lower for a slow count of three on every rep, so a lighter weight still works you hard.', cheer: 'The main lift is done.',
+        items: [{ ex: 'dbsquat', lab: 'A', sets: 4, reps: 8, top: 12, start: 12.5, note: 'A dumbbell on each shoulder, elbows up.' }] },
+      { tag: 'B', name: 'Split squat and walkout', kind: 'Superset · 3 rounds · rest 60 sec', min: 9, rest: 60, how: 'Do B1 on both legs, go straight to B2, then rest 60 seconds.', cheer: 'Front and back of the legs, covered.',
+        items: [{ ex: 'bulgarian', lab: 'B1', sets: 3, reps: 8, top: 12, per: 'side', start: 10, note: 'Back foot on the sofa or a sturdy chair. Torso tall.' },
+          { ex: 'hamwalk', lab: 'B2', sets: 3, reps: 6, note: 'Small steps out, small steps back.' }] },
+      { tag: 'C', name: 'Arms', kind: 'Superset · 3 rounds · rest 45 sec', min: 8, rest: 45, how: 'Do C1, go straight to C2, then rest 45 seconds.', cheer: 'Legs and arms, done.',
+        items: [{ ex: 'hammer', lab: 'C1', sets: 3, reps: 10, top: 15, start: 10, note: 'Elbows pinned to your sides.' },
+          { ex: 'tri', lab: 'C2', sets: 3, reps: 10, top: 15, start: 12.5, note: 'One dumbbell in both hands. Deep stretch at the bottom.' }] },
+      { tag: 'D', name: 'Plank', kind: '2 sets · rest 30 sec', min: 3, rest: 30, how: 'Two honest holds and you are done.', cheer: 'A full squat day without leaving home.',
+        items: [{ ex: 'plank', lab: 'D', sets: 2, reps: 30, per: 'sec', note: 'Glutes tight, ribs down.' }] }
+    ]
+  },
+  {
+    id: 'home-hinge', group: 'home', kind: 'hinge', place: 'home', lean: 'lower', strength: true, minutes: 35,
+    title: 'Hinge day at home',
+    sub: 'Romanian deadlifts, single-leg work to the yoga block, bridges, lunges and a carry.',
+    blocks: [
+      { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 5, rest: 0, how: 'Three brisk minutes on the walking pad, then rehearse the hinge.', cheer: 'Warm. Hips are ready.',
+        items: [pad, hinge, bridge] },
+      { tag: 'A', name: 'Romanian deadlift', kind: 'Main lift · rest 75 sec', min: 10, rest: 75, how: 'Four sets. Three seconds down, then squeeze your glutes to stand.', cheer: 'Hamstrings, loaded.',
+        items: [{ ex: 'rdl', lab: 'A', sets: 4, reps: 8, top: 12, start: 20, note: 'The dumbbells brush your legs the whole way.' }] },
+      { tag: 'B', name: 'Single leg and bridge', kind: 'Superset · 3 rounds · rest 60 sec', min: 9, rest: 60, how: 'Do B1 on both legs, take the yoga block with you for B2, then rest 60 seconds.', cheer: 'Glutes found.',
+        items: [{ ex: 'slrdl', lab: 'B1', sets: 3, reps: 8, top: 12, per: 'side', start: 12.5, note: 'Stand the yoga block on the floor in front of you and reach the dumbbell down to tap it.' },
+          { ex: 'glutebridge', lab: 'B2', sets: 3, reps: 12, top: 20, start: 25, note: 'Dumbbell on your hips, yoga block between your knees.' }] },
+      { tag: 'C', name: 'Lunge and side plank', kind: 'Superset · 3 rounds · rest 45 sec', min: 8, rest: 45, how: 'Do C1 on both legs, go straight to C2, then rest 45 seconds.', cheer: 'One block to go.',
+        items: [{ ex: 'revlunge', lab: 'C1', sets: 3, reps: 8, top: 12, per: 'side', start: 12.5, note: 'One dumbbell held at your chest.' },
+          { ex: 'sideplank', lab: 'C2', sets: 3, reps: 20, per: 'sec / side', note: 'One straight line from head to heels.' }] },
+      { tag: 'D', name: 'Carry', kind: '2 sets · rest 30 sec', min: 3, rest: 30, how: 'One dumbbell in one hand. Walk laps of the room, then switch hands.', cheer: 'A full hinge day without leaving home.',
+        items: [{ ex: 'carry', lab: 'D', sets: 2, reps: 20, top: 30, per: 'steps / side', start: 25, note: 'Shoulders level. Do not lean away from the weight.' }] }
+    ]
+  },
+  {
+    id: 'home-pull', group: 'home', kind: 'pull', place: 'home', lean: 'upper', strength: true, minutes: 35,
+    title: 'Pull day at home',
+    sub: 'Rows and pullovers for your lats, then band work for the shoulders you swim with.',
+    blocks: [
+      { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 5, rest: 0, how: 'Three brisk minutes on the walking pad, then open your upper back.', cheer: 'Warm. Shoulders moving freely.',
+        items: [pad, openbook,
+          { id: 'wgs', name: 'World\'s greatest stretch', rx: '4 / side', sets: 1, note: 'Long lunge, both hands inside the front foot, then rotate and reach the inside arm to the ceiling.' }] },
+      { tag: 'A', name: 'Single-arm row', kind: 'Main lift · rest 60 sec', min: 10, rest: 60, how: 'Four sets on each arm. Finish one side, then the other, then rest.', cheer: 'The main lift is done.',
+        items: [{ ex: 'row', lab: 'A', sets: 4, reps: 8, top: 12, per: 'side', start: 20, note: 'Free hand on the sofa arm or a chair seat. Pause for a beat at the top.' }] },
+      { tag: 'B', name: 'Pullover and band row', kind: 'Superset · 3 rounds · rest 60 sec', min: 9, rest: 60, how: 'Do B1 lying on the floor, sit up for B2, then rest 60 seconds.', cheer: 'Lats, twice over.',
+        items: [{ ex: 'pullover', lab: 'B1', sets: 3, reps: 10, top: 15, start: 12.5, note: 'One dumbbell in both hands. Ribs stay down.' },
+          { ex: 'bandrow', lab: 'B2', sets: 3, reps: 15, note: 'If 15 is easy, wrap the band shorter.' }] },
+      { tag: 'C', name: 'Swim shoulders', kind: 'Tri-set · 3 rounds · rest 45 sec', min: 8, rest: 45, how: 'C1, C2, C3 back to back, then rest 45 seconds. Light and strict beats heavy and sloppy here.', cheer: 'Shoulder blades moving well.',
+        items: [{ ex: 'pullapart', lab: 'C1', sets: 3, reps: 15, note: 'Arms straight, shoulders down.' },
+          { ex: 'bandrot', lab: 'C2', sets: 3, reps: 12, note: 'Elbows glued to your ribs.' },
+          { ex: 'ytw', lab: 'C3', sets: 3, reps: 6, top: 8, per: 'each letter', start: 2.5, note: 'Lying face down with your lightest pair, or no weight at all.' }] },
+      { tag: 'D', name: 'Dead bug', kind: '2 sets · rest 30 sec', min: 3, rest: 30, how: 'Two slow sets to finish.', cheer: 'A full pull day without leaving home.',
+        items: [{ ex: 'deadbug', lab: 'D', sets: 2, reps: 8, per: 'side', note: 'Slow and quiet. Lower back stays down.' }] }
+    ]
+  },
+  {
+    id: 'home-push', group: 'home', kind: 'push', place: 'home', lean: 'upper', strength: true, minutes: 35,
+    title: 'Push day at home',
+    sub: 'Floor press, overhead press and push-ups, then shoulders and arms.',
+    blocks: [
+      { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 5, rest: 0, how: 'Three brisk minutes on the walking pad, then warm your shoulders and elbows.', cheer: 'Warm. Down to the floor.',
+        items: [pad, openbook, homepush] },
+      { tag: 'A', name: 'Floor press', kind: 'Main lift · rest 75 sec', min: 10, rest: 75, how: 'Four sets. Pause for one second with your arms on the floor before every press.', cheer: 'The main lift is done.',
+        items: [{ ex: 'floorpress', lab: 'A', sets: 4, reps: 8, top: 15, start: 12.5, note: 'Two to three seconds down.' }] },
+      { tag: 'B', name: 'Press and push-up', kind: 'Superset · 3 rounds · rest 60 sec', min: 9, rest: 60, how: 'Do B1 on both arms, go straight to B2, then rest 60 seconds.', cheer: 'Shoulders and chest, done.',
+        items: [{ ex: 'press', lab: 'B1', sets: 3, reps: 8, top: 12, per: 'side', start: 10, note: 'Standing, one arm at a time. Tall, still torso.' },
+          { ex: 'pushup', lab: 'B2', sets: 3, reps: 8, note: 'Hands on the sofa arm. When 12 is easy, move to a chair seat, then the floor.' }] },
+      { tag: 'C', name: 'Shoulders and arms', kind: 'Tri-set · 3 rounds · rest 45 sec', min: 8, rest: 45, how: 'C1, C2, C3 back to back, then rest 45 seconds.', cheer: 'Sleeves optional from here.',
+        items: [{ ex: 'latraise', lab: 'C1', sets: 3, reps: 10, top: 15, start: 5, note: 'Light and strict. Three seconds down.' },
+          { ex: 'tri', lab: 'C2', sets: 3, reps: 10, top: 15, start: 12.5, note: 'One dumbbell in both hands.' },
+          { ex: 'hammer', lab: 'C3', sets: 3, reps: 10, top: 15, start: 10, note: 'Palms face each other the whole time.' }] },
+      { tag: 'D', name: 'Plank', kind: '2 sets · rest 30 sec', min: 3, rest: 30, how: 'Two honest holds and you are done.', cheer: 'A full push day without leaving home.',
+        items: [{ ex: 'plank', lab: 'D', sets: 2, reps: 30, per: 'sec', note: 'Glutes tight, ribs down.' }] }
+    ]
+  },
+  {
+    id: 'home-whole', group: 'home', kind: 'whole', place: 'home', lean: 'whole', strength: true, minutes: 35,
+    title: 'Whole body at home',
+    sub: 'A squat, a press, a row, a hinge and a carry with the dumbbells you have.',
+    blocks: [
+      { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 5, rest: 0, how: 'Three brisk minutes on the walking pad, then open your hips and upper back.', cheer: 'Warm from head to toe.',
+        items: [pad, bwsquat, openbook] },
+      { tag: 'A', name: 'Goblet squat', kind: 'Main lift · rest 60 sec', min: 8, rest: 60, how: 'Three sets with one dumbbell held on end at your chest. Three seconds down.', cheer: 'Squats done.',
+        items: [{ ex: 'goblet', lab: 'A', sets: 3, reps: 10, top: 15, start: 25, note: 'Elbows inside your knees at the bottom.' }] },
+      { tag: 'B', name: 'Press and row', kind: 'Superset · 3 rounds · rest 60 sec', min: 9, rest: 60, how: 'Do B1 on the floor, then B2 on both arms, then rest 60 seconds.', cheer: 'Chest and back, balanced.',
+        items: [{ ex: 'floorpress', lab: 'B1', sets: 3, reps: 8, top: 15, start: 12.5, note: 'Pause on the floor before each press.' },
+          { ex: 'row', lab: 'B2', sets: 3, reps: 8, top: 12, per: 'side', start: 20, note: 'Free hand on the sofa arm or a chair seat.' }] },
+      { tag: 'C', name: 'Hinge and press', kind: 'Superset · 3 rounds · rest 60 sec', min: 9, rest: 60, how: 'Do C1, then C2 on both arms, then rest 60 seconds.', cheer: 'Hamstrings and shoulders, done.',
+        items: [{ ex: 'rdl', lab: 'C1', sets: 3, reps: 8, top: 12, start: 20, note: 'Dumbbells close to your legs.' },
+          { ex: 'press', lab: 'C2', sets: 3, reps: 8, top: 12, per: 'side', start: 10, note: 'Tall, still torso.' }] },
+      { tag: 'D', name: 'Carry and core', kind: 'Superset · 2 rounds · rest 30 sec', min: 4, rest: 30, how: 'Carry for D1, lie down for D2, then rest 30 seconds.', cheer: 'Everything worked, and you never left home.',
+        items: [{ ex: 'carry', lab: 'D1', sets: 2, reps: 20, top: 30, per: 'steps / side', start: 25, note: 'One dumbbell. Shoulders level.' },
+          { ex: 'deadbug', lab: 'D2', sets: 2, reps: 8, per: 'side', note: 'Exhale fully on every reach.' }] }
+    ]
   }
 ];
 
 // Every step gets a stick figure. Lifts take theirs from the exercise; other steps are matched here,
 // first by what the step is and then by the kind of session it belongs to.
-const STEP_FIG = { walk: 'walk', walkdown: 'walk', bwsquat: 'bwsquat', bridge: 'bridge', wgs: 'wgs', stairs: 'stepup', stairs3: 'stepup', hinge: 'hingedrill',
+const STEP_FIG = { walk: 'walk', pad: 'walk', walkdown: 'walk', bwsquat: 'bwsquat', bridge: 'bridge', wgs: 'wgs', stairs: 'stepup', stairs3: 'stepup', hinge: 'hingedrill',
   ramp: 'squat', rampdl: 'trapdl', rampfs: 'frontsquat', ramprdl: 'rdl', rampbench: 'bench', ramppress: 'press', rower: 'rower', openbook: 'book', book: 'book',
   hang: 'hang', scap: 'scap', easypush: 'pushup', rope: 'rope', halo: 'halo', swings: 'swings', calf: 'calf', hipflex: 'hipflex', couch: 'hipflex', ninety: 'ninety',
   squat: 'deepsquat', ankle: 'ankle', ham: 'ham', figure4: 'figure4', catcow: 'catcow', thread: 'thread', wall: 'wall', lat: 'lat', pec: 'pec', chin: 'chin',

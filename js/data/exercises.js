@@ -919,5 +919,226 @@ export const EXERCISES = {
       "Swinging or kicking to get started."
     ],
     "fig": "pullup"
+  },
+  "dbsquat": {
+    "name": "Dumbbell front squat",
+    "unit": "lb each",
+    "muscles": [
+      "quads",
+      "glutes"
+    ],
+    "step": 5,
+    "feel": "Quads and glutes, with your upper back and abs working to stop the dumbbells tipping you forward.",
+    "setup": [
+      "Lift a dumbbell to each shoulder. One end rests on the shoulder, and your elbows point forward and slightly up.",
+      "Feet about shoulder width, toes turned out 15 to 30 degrees.",
+      "Big breath into your belly and brace before you move."
+    ],
+    "cues": [
+      "Sit straight down between your hips. Keep your elbows up so the weights stay on your shoulders.",
+      "Go until your hip crease is level with your knees or a little lower.",
+      "Lower for a slow count of three. With lighter weights, the slow lowering is where the work is.",
+      "Push the floor away and stand tall. Do not rest at the top."
+    ],
+    "faults": [
+      "Elbows drop and the dumbbells pull your chest down. Lift your elbows before every rep.",
+      "Knees cave in on the way up. Think about spreading the floor apart with your feet.",
+      "Heels lift. Keep pressure over mid-foot and try a slightly wider stance."
+    ]
+  },
+  "floorpress": {
+    "name": "Dumbbell floor press",
+    "unit": "lb each",
+    "muscles": [
+      "chest",
+      "shoulders",
+      "arms"
+    ],
+    "step": 5,
+    "feel": "Chest and triceps. The floor stops your elbows, so your shoulders stay in a comfortable range.",
+    "setup": [
+      "Sit on the floor with a dumbbell on each thigh, then lie back and bring them to the sides of your chest.",
+      "Knees bent, feet flat. Pull your shoulder blades together and down against the floor.",
+      "Rest your upper arms on the floor at about 45 degrees from your sides, forearms pointing straight up."
+    ],
+    "cues": [
+      "Press both dumbbells up until your arms are straight, wrists stacked over elbows.",
+      "Lower for two to three seconds until the backs of your arms touch the floor lightly.",
+      "Pause for one second on the floor, then press again."
+    ],
+    "faults": [
+      "Elbows flared straight out to the sides. Keep them at about 45 degrees.",
+      "Bouncing your arms off the floor to start the next rep.",
+      "Shoulders rolling forward at the top. Keep your shoulder blades pinned back."
+    ]
+  },
+  "pullover": {
+    "name": "Dumbbell pullover",
+    "unit": "lb",
+    "muscles": [
+      "back",
+      "chest"
+    ],
+    "step": 5,
+    "feel": "Your lats, down the sides of your back under your armpits, with a stretch across your chest. It is the same pull you make in the water on every stroke.",
+    "setup": [
+      "Lie on your back on the floor, knees bent, feet flat.",
+      "Hold one dumbbell by one end with both hands, straight above your chest, elbows slightly soft.",
+      "Press your lower back gently toward the floor and keep your ribs down."
+    ],
+    "cues": [
+      "Lower the dumbbell in an arc behind your head, keeping the same slight bend in your elbows.",
+      "Stop when you feel a strong stretch along your sides, or when the weight is just above the floor.",
+      "Pull it back over your chest by driving your upper arms forward, as if pushing water toward your feet."
+    ],
+    "faults": [
+      "Ribs flare and your lower back arches off the floor. Breathe out and keep your ribs down.",
+      "Bending and straightening your elbows, which turns it into a triceps exercise.",
+      "Going so far back that the front of your shoulder pinches. Shorten the arc."
+    ]
+  },
+  "latraise": {
+    "name": "Lateral raise",
+    "unit": "lb each",
+    "muscles": [
+      "shoulders"
+    ],
+    "step": 2.5,
+    "feel": "The outside of your shoulders. It burns quickly, even with small weights.",
+    "setup": [
+      "Stand tall with a light dumbbell in each hand at your sides, palms facing in.",
+      "Soft knees, ribs down, and a slight bend in your elbows that stays the same throughout."
+    ],
+    "cues": [
+      "Raise both arms out to the sides until your hands reach shoulder height.",
+      "Lead with your elbows, as if pouring two jugs of water away from you.",
+      "Pause for one second at the top, then lower for a slow count of three."
+    ],
+    "faults": [
+      "Shrugging your shoulders up toward your ears. Keep your neck long.",
+      "Swinging the weights up with your hips. If you have to swing, go lighter.",
+      "Raising above shoulder height, which moves the work into your neck."
+    ]
+  },
+  "glutebridge": {
+    "name": "Dumbbell glute bridge",
+    "unit": "lb",
+    "muscles": [
+      "glutes",
+      "hams"
+    ],
+    "step": 5,
+    "feel": "Glutes first, then hamstrings. Squeezing the block switches on your inner thighs too.",
+    "setup": [
+      "Lie on your back with your knees bent and your feet flat, about a hand's length from your hips.",
+      "Lay one dumbbell across the crease of your hips and hold it there with both hands.",
+      "Place a yoga block between your knees and squeeze it lightly."
+    ],
+    "cues": [
+      "Tuck your ribs down, then push through your heels and lift your hips until your body is one line from shoulders to knees.",
+      "Squeeze your glutes hard for two seconds at the top, and keep squeezing the block.",
+      "Lower for a slow count of three and touch down lightly."
+    ],
+    "faults": [
+      "Arching your lower back to get higher. The lift comes from your hips, not your spine.",
+      "Feet too far away, so your hamstrings cramp. Bring your heels closer.",
+      "Letting the block slip, which means your knees are drifting apart."
+    ]
+  },
+  "hamwalk": {
+    "name": "Hamstring walkout",
+    "unit": "",
+    "muscles": [
+      "hams",
+      "glutes"
+    ],
+    "step": 0,
+    "feel": "Hamstrings, strongly, with your glutes holding your hips up.",
+    "setup": [
+      "Lie on your back with your knees bent and your feet flat, arms on the floor at your sides.",
+      "Lift your hips into a bridge and pull your toes up so you are resting on your heels."
+    ],
+    "cues": [
+      "Walk your heels away from you in small steps, keeping your hips off the floor the whole time.",
+      "Stop when your legs are nearly straight or your hips start to drop.",
+      "Walk your heels back in to the start. Out and back is one rep."
+    ],
+    "faults": [
+      "Hips sagging as your feet move out. Shorten the walk and keep them up.",
+      "Taking big steps. Small steps keep your hamstrings working the whole way.",
+      "Holding your breath. Breathe steadily all the way out and back."
+    ]
+  },
+  "bandrow": {
+    "name": "Seated band row",
+    "unit": "",
+    "muscles": [
+      "back",
+      "arms"
+    ],
+    "step": 0,
+    "feel": "The middle of your back and your lats, with your biceps helping.",
+    "setup": [
+      "Sit on the floor with your legs out in front and your knees slightly bent.",
+      "Loop the middle of the band around the soles of both feet, across the arches, so it cannot slip off.",
+      "Wrap an end around each hand until the band is snug with your arms straight. Sit tall with your shoulders down."
+    ],
+    "cues": [
+      "Pull your elbows straight back past your ribs and squeeze your shoulder blades together.",
+      "Pause for one second with your hands at your lower ribs.",
+      "Let your arms straighten slowly. Do not let the band pull you forward."
+    ],
+    "faults": [
+      "Leaning back to finish the pull. Your torso stays still.",
+      "Shrugging your shoulders toward your ears.",
+      "A slack band at the start. Wrap it shorter so there is tension the whole way."
+    ]
+  },
+  "pullapart": {
+    "name": "Band pull-apart",
+    "unit": "",
+    "muscles": [
+      "shoulders",
+      "back"
+    ],
+    "step": 0,
+    "feel": "The back of your shoulders and between your shoulder blades. These muscles balance all the reaching forward you do in the pool.",
+    "setup": [
+      "Stand tall and hold the band in front of your chest with straight arms, hands about shoulder width apart, palms down.",
+      "Take up the slack so the band is lightly tight before you start."
+    ],
+    "cues": [
+      "Pull your hands apart until the band touches your chest and your arms make a T.",
+      "Squeeze your shoulder blades together for one second.",
+      "Return slowly, keeping your arms straight and at chest height."
+    ],
+    "faults": [
+      "Shrugging up as you pull. Keep your shoulders down.",
+      "Bending your elbows so your arms do the work.",
+      "Leaning back or flaring your ribs. Stay stacked and tall."
+    ]
+  },
+  "bandrot": {
+    "name": "Band external rotation",
+    "unit": "",
+    "muscles": [
+      "shoulders"
+    ],
+    "step": 0,
+    "feel": "Deep in the back of your shoulders. Expect a small, quiet burn, not a big effort.",
+    "setup": [
+      "Stand tall with your elbows bent to 90 degrees and tucked against your sides.",
+      "Hold the band with your palms up and your hands about hip width apart, lightly tight."
+    ],
+    "cues": [
+      "Keep your elbows glued to your ribs and rotate your forearms outward, like opening double doors.",
+      "Go as far as you can without your elbows leaving your sides, and pause for one second.",
+      "Return slowly to the start."
+    ],
+    "faults": [
+      "Elbows drifting away from your body, which turns it into a different exercise.",
+      "Gripping the band too short. These are small muscles, so light tension is right.",
+      "Bending your wrists back instead of rotating from the shoulder."
+    ]
   }
 };
