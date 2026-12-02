@@ -17,7 +17,10 @@ function clean(history) {
     items: s.items.filter(it => it && typeof it === 'object' && typeof it.ex === 'string').map(it => ({ ...it, sets: Array.isArray(it.sets) ? it.sets.filter(x => x && typeof x === 'object') : [] }))
   }));
 }
-function fresh() { return { v: 1, history: [], active: null, seeded: false, deleted: [] }; }
+function fresh() { return { v: 1, history: [], active: null, seeded: false, deleted: [], place: 'gym', kit: [] }; }
+// Where she is training, and the weights she has at home. Both stay on this phone and are never part of a backup.
+const placeOf = p => (p === 'home' ? 'home' : 'gym');
+const kitOf = list => [...new Set((Array.isArray(list) ? list : []).filter(n => typeof n === 'number' && Number.isFinite(n) && n > 0 && n <= 200))].sort((a, b) => a - b).slice(0, 12);
 // Ids of sessions deleted on purpose, so a sync never brings them back. The most recent 500 are kept.
 const ids = list => (Array.isArray(list) ? list.filter(x => typeof x === 'string' && x).slice(-500) : []);
 
@@ -26,13 +29,15 @@ export function createStore(storage) {
   try {
     const raw = JSON.parse(storage.getItem(KEY) || 'null');
     if (raw && typeof raw === 'object' && !Array.isArray(raw) && Array.isArray(raw.history)) {
-      state = { v: 1, history: clean(raw.history), active: raw.active && typeof raw.active === 'object' ? raw.active : null, seeded: !!raw.seeded, deleted: ids(raw.deleted) };
+      state = { v: 1, history: clean(raw.history), active: raw.active && typeof raw.active === 'object' ? raw.active : null, seeded: !!raw.seeded, deleted: ids(raw.deleted), place: placeOf(raw.place), kit: kitOf(raw.kit) };
     }
   } catch (e) { state = fresh(); }
 
   const store = {
     state,
     save() { try { storage.setItem(KEY, JSON.stringify(store.state)); } catch (e) { /* storage full or blocked: keep running from memory */ } },
+    setPlace(p) { store.state.place = placeOf(p); store.save(); },
+    setKit(list) { store.state.kit = kitOf(list); store.save(); },
     backup() { return JSON.stringify({ app: 'sequoia', v: 1, history: store.state.history }); },
     restore(text) {
       let d = null;

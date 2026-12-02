@@ -112,3 +112,45 @@ test('a backup never carries the list of deleted sessions', () => {
   s.remove('a');
   assert.deepEqual(Object.keys(JSON.parse(s.backup())).sort(), ['app', 'history', 'v']);
 });
+
+// ---- where she trains, and the weights she has there ----
+test('a new store is set to the gym with no home weights', () => {
+  const s = createStore(fakeStorage());
+  assert.equal(s.state.place, 'gym');
+  assert.deepEqual(s.state.kit, []);
+});
+test('a log saved by an earlier version opens with its history and session in progress intact', () => {
+  const active = { sessionId: 'legs-arms', start: 5, end: 0, sets: { squat: [{ w: '65', r: '8', done: true }] }, checks: {}, feel: {}, why: {} };
+  const s = createStore(fakeStorage({ [KEY]: JSON.stringify({ v: 1, history: [session()], active, seeded: true, deleted: ['x'] }) }));
+  assert.equal(s.state.history.length, 1);
+  assert.deepEqual(s.state.active, active);
+  assert.equal(s.state.place, 'gym');
+  assert.deepEqual(s.state.kit, []);
+});
+test('the place and the home weights are kept across a reload, cleaned up', () => {
+  const st = fakeStorage();
+  const s = createStore(st);
+  s.setPlace('home');
+  s.setKit([25, 3, 12, 12, -1, 'x', 0, 500]);
+  const again = createStore(st);
+  assert.equal(again.state.place, 'home');
+  assert.deepEqual(again.state.kit, [3, 12, 25]);
+});
+test('an unknown place is treated as the gym', () => {
+  const st = fakeStorage();
+  const s = createStore(st);
+  s.setPlace('moon');
+  assert.equal(s.state.place, 'gym');
+  assert.equal(createStore(fakeStorage({ [KEY]: JSON.stringify({ v: 1, history: [], place: 7, kit: 'heavy' }) })).state.place, 'gym');
+  assert.deepEqual(createStore(fakeStorage({ [KEY]: JSON.stringify({ v: 1, history: [], place: 7, kit: 'heavy' }) })).state.kit, []);
+});
+test('a backup carries neither the place nor the home weights, and a restore leaves them alone', () => {
+  const s = createStore(fakeStorage());
+  s.setPlace('home'); s.setKit([5, 12]);
+  s.state.history.push(session());
+  const text = s.backup();
+  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ['app', 'history', 'v']);
+  s.restore(text);
+  assert.equal(s.state.place, 'home');
+  assert.deepEqual(s.state.kit, [5, 12]);
+});
