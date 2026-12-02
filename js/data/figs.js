@@ -42,6 +42,16 @@ export const FIGS = {
   cablecurl: { a: { h: [50, 70.5], t: 0, f: [53, 110], a: [178, 170] }, b: { a: [176, 20] }, props: [{ k: 'anchor', x: 86, y: 107 }, { k: 'cable', from: [86, 107], to: 'haF' }] },
   kneeraise: { a: { h: [59, 70], t: 0, g: [59, 17], eb: -1, l: [178, 182] }, b: { l: [80, 170] }, props: [{ k: 'bar', x: 59, y: 17 }] },
   plank: { a: { h: [51.4, 101.4], t: 80.5, f: [12, 108], a: [180, 90] }, b: { h: [51.5, 100.9] } },
+  // Home kit. Moves that go out to the side (lateral raise, pull-apart, external rotation) are drawn as if seen from the front.
+  dbsquat: { a: { h: [56, 70], t: 2, f: [57, 110], a: [125, -15] }, b: { h: [47, 92], t: 22 }, props: [{ k: 'db' }] },
+  floorpress: { a: { h: [60, 105], t: -90, f: [82, 110], a: [95, 0] }, b: { a: [0, 0] }, props: [{ k: 'db' }] },
+  pullover: { a: { h: [66, 105], t: -90, f: [88, 110], a: [-78, -78] }, b: { a: [0, 0] }, props: [{ k: 'db' }] },
+  latraise: { a: { ...STAND, a: [172, 172], ab: [188, 188] }, b: { a: [95, 95], ab: [265, 265] }, props: [{ k: 'db' }, { k: 'db', at: 'haB' }] },
+  glutebridge: { a: { h: [58, 105], t: 270, f: [84, 110], a: [90, 90] }, b: { h: [58, 91], t: 243 }, props: [{ k: 'disc', at: 'hip', r: 3.4, dy: -5 }, { k: 'pad', at: 'knF' }] },
+  hamwalk: { a: { h: [58, 93], t: 245, f: [80, 110], a: [90, 90] }, b: { h: [60, 100], t: 258, f: [96, 110] } },
+  bandrow: { a: { h: [44, 106], t: -5, f: [82, 108], g: [65, 88], eb: -1 }, b: { g: [50, 90] }, props: [{ k: 'cable', from: [84, 106], to: 'haF' }] },
+  pullapart: { a: { ...STAND, g: [65, 46], gb: [47, 46], eb: -1, ebb: 1 }, b: { g: [81, 44], gb: [31, 44] }, props: [{ k: 'band', from: 'haB', to: 'haF' }] },
+  bandrot: { a: { ...STAND, a: [172, 25], ab: [188, 335] }, b: { a: [172, 90], ab: [188, 270] }, props: [{ k: 'band', from: 'haB', to: 'haF' }] },
   // Swim drills: the swimmer faces right, just under the surface. The wavy line is the water.
   glide: { a: { h: [48, 52], t: 90, a: [90, 90], ab: [88, 88], l: [270, 270], lb: [272, 272] }, b: { h: [53, 52] }, props: [{ k: 'water', y: 46 }] },
   sidekick: { a: { h: [48, 52], t: 90, a: [90, 90], ab: [266, 266], l: [264, 274], lb: [276, 266] }, b: { l: [276, 266], lb: [264, 274] }, props: [{ k: 'water', y: 46 }] },

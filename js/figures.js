@@ -123,6 +123,8 @@ function movingProps(props, fs, animate) {
   for (const p of props) {
     const at = j => j[p.at || 'haF'];
     if (p.k === 'cable') lines += lineEl(fs, () => p.from, j => j[p.to || 'haF'], animate);
+    // A resistance band held at both ends: a line between two joints that stretches as they move apart.
+    if (p.k === 'band') lines += lineEl(fs, j => j[p.from || 'haB'], j => j[p.to || 'haF'], animate);
     if (p.k === 'disc') weights += circleEl(fs, j => at(j) && [at(j)[0] + (p.dx || 0), at(j)[1] + (p.dy || 0)], p.r || 7, animate);
     if (p.k === 'db') weights += circleEl(fs, at, 3.2, animate);
     if (p.k === 'pad') weights += circleEl(fs, at, 3, animate);

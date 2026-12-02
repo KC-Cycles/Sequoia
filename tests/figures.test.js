@@ -61,3 +61,17 @@ test('figureSVG without animation shows both positions and no animate tags', () 
 test('figureSVG returns an empty string for an unknown exercise', () => {
   assert.equal(figureSVG('nope'), '');
 });
+
+test('a resistance band is drawn between the two hands and stretches with them', () => {
+  const svg = figureSVG('pullapart');
+  assert.match(svg, /<g class="fig-cable"><line [^>]*><animate /);
+  const still = figureSVG('pullapart', { animate: false });
+  assert.match(still, /class="fig-cable"/);
+});
+
+test('each new home exercise has a figure whose two positions differ', () => {
+  for (const id of ['dbsquat', 'floorpress', 'pullover', 'latraise', 'glutebridge', 'hamwalk', 'bandrow', 'pullapart', 'bandrot']) {
+    assert.ok(FIGS[id], id);
+    assert.notDeepEqual(frame(FIGS[id], 0), frame(FIGS[id], 1), id);
+  }
+});
