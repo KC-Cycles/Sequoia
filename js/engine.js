@@ -75,6 +75,79 @@ export function nextTarget(history, ex, item) {
   return { weight: base, why: 'Same weight: finish every rep before adding more.' };
 }
 
+/* ---------- training at home ---------- */
+// A session can say where it works: place 'home' needs only the home kit, 'any' needs nothing, and no place means the gym.
+export function forPlace(sessions, place) {
+  const list = Array.isArray(sessions) ? sessions : [];
+  return place === 'home' ? list.filter(s => s.place === 'home' || s.place === 'any') : list.filter(s => s.place !== 'home');
+}
+
+// The log split by where each session was done. Targets are worked out separately for each place.
+export function byPlace(history, sessions) {
+  const homeIds = new Set((Array.isArray(sessions) ? sessions : []).filter(s => s.place === 'home').map(s => s.id));
+  const out = { gym: [], home: [] };
+  for (const s of Array.isArray(history) ? history : []) if (s) (homeIds.has(s.sessionId) ? out.home : out.gym).push(s);
+  return out;
+}
+
+// The weights someone owns, from a loosely typed list such as "25, 12, 5, 3". Lightest first.
+export function parseKit(text) {
+  const out = new Set();
+  for (const tok of String(text == null ? '' : text).split(/[\s,;]+/)) {
+    const n = parseFloat(tok);
+    if (Number.isFinite(n) && n > 0 && n <= 200) out.add(Math.round(n * 100) / 100);
+  }
+  return [...out].sort((a, b) => a - b).slice(0, 12);
+}
+
+function nearest(kit, w) {
+  let best = kit[0];
+  for (const k of kit) if (Math.abs(k - w) < Math.abs(best - w)) best = k;
+  return best;
+}
+const BIG_JUMP = 1.5;   // a next weight more than this many times the current one has to be earned twice
+
+// The target for a lift in a home session: a weight from the kit, and reps inside the item's range.
+// With fixed weights the reps climb first; the weight goes up only from the top of the range.
+export function homeTarget(history, ex, item, kit, sessions) {
+  const bottom = num(item.reps), top = Math.max(bottom || 0, num(item.top) || 0) || bottom;
+  if (!ex || !ex.unit) return { weight: null, reps: bottom, why: '' };
+  const own = (Array.isArray(kit) ? kit : []).filter(k => Number.isFinite(k) && k > 0).sort((a, b) => a - b);
+  if (!own.length) return { ...nextTarget(history, ex, item), reps: bottom };
+  const split = byPlace(history, sessions);
+  const from = (w, source) => {
+    const k = nearest(own, w);
+    return k < w ? { weight: k, reps: top, why: 'Lighter than ' + source + ', so aim for more reps.' }
+      : { weight: k, reps: bottom, why: k > w ? 'A little heavier than ' + source + ', so start at the low end of the reps.' : 'The same weight as ' + source + '.' };
+  };
+  const prior = lastEntries(split.home, item.ex, 2);
+  const last = prior[0], base = last ? sustained(last) : null;
+  if (base === null) {
+    const gym = lastEntries(split.gym, item.ex, 1)[0], g = gym ? sustained(gym) : null;
+    if (g !== null) return from(g, 'your gym weight');
+    return { weight: nearest(own, num(item.start) || 0), reps: bottom, why: 'Starting guess from the weights you have. Adjust it after your first set.' };
+  }
+  if (!own.includes(base)) return from(base, 'last time');
+  const aimed = Math.min(top, Math.max(bottom, num(last.reps) ?? bottom));
+  const clean = e => { const d = doneSets(e); return d.length === e.sets.length && d.every(s => num(s.r) !== null && num(s.r) >= Math.min(top, Math.max(bottom, num(e.reps) ?? bottom))); };
+  const i = own.indexOf(base), up = own[i + 1], down = own[i - 1];
+  if (last.feel === 'hard' && prior[1] && prior[1].feel === 'hard') {
+    if (aimed > bottom) return { weight: base, reps: bottom, why: 'Back to ' + bottom + ' reps to rebuild after two hard sessions.' };
+    if (down !== undefined) return { weight: down, reps: top, why: 'Down a weight and up in reps after two hard sessions.' };
+    return { weight: base, reps: bottom, why: 'Same again. This is your lightest weight, so take longer rests.' };
+  }
+  if (last.feel === 'hard') return { weight: base, reps: aimed, why: 'Same again: last time felt too hard.' };
+  if (!clean(last)) return { weight: base, reps: aimed, why: 'Same again: finish every rep before adding more.' };
+  if (aimed < top) return { weight: base, reps: aimed + 1, why: 'One more rep: you hit every rep last time.' };
+  if (up === undefined) return { weight: base, reps: top, why: 'This is your heaviest weight. Slow each lowering to four counts to keep it hard.' };
+  if (up > base * BIG_JUMP) {
+    const before = prior[1];
+    const twice = before && sustained(before) === base && num(before.reps) >= top && before.feel !== 'hard' && clean(before);
+    if (!twice) return { weight: base, reps: top, why: 'Hit ' + top + ' reps once more, then it is up to ' + fmtStep(up) + ' lb. That is a big jump.' };
+  }
+  return { weight: up, reps: bottom, why: 'Up to ' + fmtStep(up) + ' lb: you topped out the reps. Fewer reps to start.' };
+}
+
 // Sets per region for one logged session, counting only exercises still in the library.
 function regionSets(session, exercises) {
   let lower = 0, upper = 0;
@@ -150,10 +223,12 @@ function ago(hours) {
 }
 
 // Least recently done first; among sessions never done, the group trained least recently first.
-function pick(sessions, history, lean) {
+function pick(sessions, history, lean, all) {
   const lastDone = {}, groupLast = {};
   // A thirty-minute session counts as the kind of day it is (squat, hinge, pull or push).
-  const groupOf = Object.fromEntries(sessions.map(s => [s.id, s.kind || s.group]));
+  // Kinds come from the whole library, so a day done in one place counts in the other.
+  const groupOf = Object.fromEntries((all || sessions).map(s => [s.id, s.kind || s.group]));
+  const kindLast = s => groupLast[s.kind || s.group] || 0, doneLast = s => lastDone[s.id] || 0;
   for (const s of sorted(history)) {
     if (!(s.sessionId in lastDone)) lastDone[s.sessionId] = when(s);
     const g = groupOf[s.sessionId];
@@ -163,7 +238,9 @@ function pick(sessions, history, lean) {
   for (const want of [lean, 'lower', 'upper', 'whole']) {
     const pool = strength.filter(s => s.lean === want);
     if (!pool.length) continue;
-    pool.sort((a, b) => (lastDone[a.id] || 0) - (lastDone[b.id] || 0) || (groupLast[a.group] || 0) - (groupLast[b.group] || 0));
+    // Home has one session per kind, so the kind trained least recently leads. Elsewhere the session done least recently leads.
+    if (pool.every(s => s.place === 'home')) pool.sort((a, b) => kindLast(a) - kindLast(b) || doneLast(a) - doneLast(b));
+    else pool.sort((a, b) => doneLast(a) - doneLast(b) || kindLast(a) - kindLast(b));
     return { sessionId: pool[0].id, lean: want };
   }
   return { sessionId: null, lean: null };
@@ -178,7 +255,8 @@ function pickLight(sessions, history) {
   return pool.length ? pool[0].id : null;
 }
 
-export function recommend(sessions, exercises, history, now, ext = []) {
+// sessions: what may be chosen today. all: the whole library, for reading what past sessions were.
+export function recommend(sessions, exercises, history, now, ext = [], all = sessions) {
   const l = load(history, exercises, now, ext);
   const never = l.lower === Infinity && l.upper === Infinity;
   const by = k => (l[k + 'By'] ? ' (' + l[k + 'By'] + ')' : '');
@@ -200,7 +278,7 @@ export function recommend(sessions, exercises, history, now, ext = []) {
       : 'Everything is rested, and your ' + name[lean] + (lean === 'lower' ? ' have' : ' has') + ' had less work this week.';
   }
 
-  const normal = lean ? pick(sessions, history, lean) : pick(sessions, history, l.lowerUntil <= l.upperUntil ? 'lower' : 'upper');
+  const normal = lean ? pick(sessions, history, lean, all) : pick(sessions, history, l.lowerUntil <= l.upperUntil ? 'lower' : 'upper', all);
   const streak = hardStreak(history, now, ext);
   if (streak >= REST_AFTER_DAYS) {
     const words = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
@@ -237,13 +315,19 @@ function topWeight(entry) {
   const ws = doneSets(entry).map(s => num(s.w)).filter(w => w !== null);
   return ws.length ? Math.max(...ws) : null;
 }
+// Where a lift appears in the library. A gym session wins; home is true when only home sessions use it.
 function findItem(sessions, exId) {
-  for (const s of sessions) for (const b of s.blocks || []) for (const it of b.items || []) if (it.ex === exId) return it;
-  return null;
+  let home = null;
+  for (const s of sessions) for (const b of s.blocks || []) for (const it of b.items || []) {
+    if (it.ex !== exId) continue;
+    if (s.place !== 'home') return { item: it, home: false };
+    home = home || it;
+  }
+  return home ? { item: home, home: true } : null;
 }
 
-export function liftTable(history, exercises, sessions) {
-  const rows = [], seen = new Set();
+export function liftTable(history, exercises, sessions, kit = []) {
+  const rows = [], seen = new Set(), gym = byPlace(history, sessions).gym;
   const hist = sorted(history);
   for (const s of hist) {
     for (const it of s.items) {
@@ -254,8 +338,8 @@ export function liftTable(history, exercises, sessions) {
       seen.add(it.ex);
       let best = last;
       for (const s2 of hist) for (const it2 of s2.items) if (it2.ex === it.ex) { const w = topWeight(it2); if (w !== null && w > best) best = w; }
-      const item = findItem(sessions, it.ex) || { ex: it.ex };
-      const next = nextTarget(history, ex, item).weight;
+      const found = findItem(sessions, it.ex) || { item: { ex: it.ex }, home: false };
+      const next = found.home ? homeTarget(history, ex, found.item, kit, sessions).weight : nextTarget(gym, ex, found.item).weight;
       const milestone = (ex.milestones || []).find(m => m > best) ?? null;
       rows.push({ ex: it.ex, name: ex.name, unit: ex.unit, last, best, next, milestone });
     }
@@ -323,13 +407,16 @@ export function compare(lb) {
 }
 
 // What to do with the next set, from how the last one felt.
-export function adviseSet(feel, weight, step) {
+// home: the weights are fixed, so an easy set earns reps instead of a weight that may not be there.
+export function adviseSet(feel, weight, step, home = false) {
   const w = num(weight), inc = step || 5;
   if (w === null) {
     if (feel === 'easy') return { next: null, text: 'Too easy: add a rep or slow the lowering on your next set.' };
     if (feel === 'hard') return { next: null, text: 'Tough one. Take a few extra breaths before the next set.' };
     return { next: null, text: 'Right on target. Same again.' };
   }
+  if (home && feel === 'easy') return { next: null, text: 'Too easy: add two reps on your next set.' };
+  if (home && feel === 'hard') return { next: null, text: 'Stay at ' + w + ' lb. If the next set is hard too, stop two reps sooner.' };
   if (feel === 'easy') return { next: w + inc, text: 'Go up to ' + (w + inc) + ' lb for your next set.' };
   if (feel === 'hard') return { next: null, text: 'Stay at ' + w + ' lb. If the next set is hard too, take ' + inc + ' lb off.' };
   return { next: null, text: 'Right on target. Stay at ' + w + ' lb.' };
