@@ -142,6 +142,9 @@ with sync_playwright() as p:
     check('the thirty-minutes-or-less filter shows the nine short sessions', pg.locator('[data-start]:visible').count() == 18, pg.locator('[data-start]:visible').count())
     pg.click('#lib-filter [data-max="0"]')
     check('and All brings every session back', pg.locator('[data-start]:visible').count() == 55)
+    pg.click('#lib-filter [data-max="45"]')
+    check('a 35-minute home session counts as a longer session', pg.locator('[data-start^="home-"]:visible').count() == 5 and 'Over 30 min' in pg.inner_text('#lib-filter'), pg.inner_text('#lib-filter'))
+    pg.click('#lib-filter [data-max="0"]')
     seen = {}
     for kind in ['lift', 'run', 'swim', 'bike', 'mobility']:
         pg.click('#lib-type [data-type="%s"]' % kind)
@@ -258,6 +261,9 @@ with sync_playwright() as p:
     p3.click('.tabs a[href="#library"]'); wait_js(p3, "document.body.dataset.view === 'library'")
     check('while at home, the library lists the home sessions first', p3.locator('#view-library .group h2').first.inner_text().strip() == 'At home', p3.locator('#view-library .group h2').first.inner_text())
     today3()
+    p3.click('#start-rec'); wait_js(p3, "document.body.dataset.view === 'workout'")
+    check('before any weights are saved, a home target is the generic guess', p3.input_value('.set-row[data-ex="dbsquat"][data-i="0"] input.w') == '12.5')
+    p3.click('#exit-btn'); wait_js(p3, "document.body.dataset.view === 'today'")
     p3.click('#kit-ask a'); wait_js(p3, "document.body.dataset.view === 'settings'")
     check('settings has a card for the weights at home', p3.locator('#kit-card #kit-in').count() == 1 and 'none saved' in p3.inner_text('#kit-card').lower(), p3.inner_text('#kit-card') if p3.locator('#kit-card').count() else 'no card')
     check('the weights field is a full-width, phone-sized input', p3.evaluate("document.querySelector('#kit-in').getBoundingClientRect().width") > 280 and p3.evaluate("parseFloat(getComputedStyle(document.querySelector('#kit-in')).fontSize)") >= 16)
@@ -270,6 +276,7 @@ with sync_playwright() as p:
     p3.click('#start-rec'); wait_js(p3, "document.body.dataset.view === 'workout'")
     ws = p3.eval_on_selector_all('#view-workout input.w', 'els => els.map(e => e.value)')
     check('every weight target in a home session is a weight she owns', len(ws) >= 10 and set(ws) <= {'3', '5', '12', '25'}, ws)
+    check('saving weights moves a session that was opened but not begun onto them', p3.input_value('.set-row[data-ex="dbsquat"][data-i="0"] input.w') == '12', p3.input_value('.set-row[data-ex="dbsquat"][data-i="0"] input.w'))
     check('the front squat starts at the owned weight nearest the generic guess, at the low end of the reps', p3.input_value('.set-row[data-ex="dbsquat"][data-i="0"] input.w') == '12' and p3.input_value('.set-row[data-ex="dbsquat"][data-i="0"] input.r') == '8')
     check('a home lift shows the range it is working up to', 'working up to 12' in p3.inner_text('.ex[data-ex="dbsquat"] .rx'), p3.inner_text('.ex[data-ex="dbsquat"] .rx'))
     check('every step of a home session has a stick figure', p3.locator('#view-workout .ex').count() == p3.locator('#view-workout .ex svg.fig').count() and p3.locator('#view-workout .ex').count() >= 9)
@@ -280,8 +287,10 @@ with sync_playwright() as p:
     check('flipping the switch leaves the session in progress alone', 'Squat day at home' in p3.inner_text('#today-title') and p3.locator('#resume').count() == 1 and state3()['place'] == 'gym', p3.inner_text('#today-title'))
     p3.click('#resume'); wait_js(p3, "document.body.dataset.view === 'workout'")
     check('and it resumes with its sets intact', p3.get_attribute('.set-row[data-ex="dbsquat"][data-i="0"] .check', 'aria-pressed') == 'true')
-    for i in (1, 2, 3):
+    for i in (1, 2):
         p3.click('.set-row[data-ex="dbsquat"][data-i="%d"] .check' % i); p3.click('#dockAsk [data-ask="right"]')
+    p3.click('.set-row[data-ex="dbsquat"][data-i="3"] .check'); p3.click('#dockAsk [data-ask="easy"]')
+    check('after the last set at home, an easy rating promises reps, not weight', 'Add weight' not in p3.inner_text('#dockAdvice') and 'reps' in p3.inner_text('#dockAdvice'), p3.inner_text('#dockAdvice'))
     p3.click('#save-session'); wait_js(p3, "document.body.dataset.view === 'today'")
     h3 = state3()['history']
     sq = h3[0]['items'][0] if h3 else {}

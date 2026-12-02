@@ -68,11 +68,20 @@ export function lifts(history, exercises) {
   return [...rows.values()].map(r => ({ ...r, change: r.last - r.first })).sort((a, b) => b.est - a.est);
 }
 
+// The same table when she lifts in two places. A lift done at the gym is judged on its gym sessions only,
+// so a lighter night at home does not read as lost strength; a lift done only at home is judged on those.
+export function liftsByPlace(split, exercises) {
+  const gym = lifts(split && split.gym, exercises), seen = new Set(gym.map(r => r.ex));
+  return gym.concat(lifts(split && split.home, exercises).filter(r => !seen.has(r.ex))).sort((a, b) => b.est - a.est);
+}
+
 const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many || one + 's');
 const listWords = a => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1]);
 
 // Specific things to work on, most important first. Each has a title, the numbers behind it, and one action.
-export function insights(history, exercises, activities, now) {
+// liftHistory: the sessions whose weights should drive the advice about adding weight. At home the weights are
+// fixed and the reps climb, so the app passes the gym sessions only.
+export function insights(history, exercises, activities, now, liftHistory = history) {
   const hist = history || [];
   if (!hist.length) {
     return [{ id: 'start', rank: 0, title: 'Log your first session', detail: 'There is nothing to analyze yet. One finished session is enough to start tracking lifts, muscle balance and total pounds.', action: 'Start the session on Today.' }];
@@ -106,7 +115,7 @@ export function insights(history, exercises, activities, now) {
       detail: 'Last four weeks: ' + knee + ' sets led by your quads against ' + hip + ' led by your hamstrings.',
       action: 'Make your next leg day a ' + (hip < knee ? 'hinge' : 'squat') + ' day.' });
   }
-  const rows = lifts(hist, exercises);
+  const rows = lifts(liftHistory || [], exercises);
   const easy = rows.filter(r => r.feel === 'easy');
   if (easy.length) {
     out.push({ id: 'easy', rank: 5, title: 'Add weight where it felt easy',

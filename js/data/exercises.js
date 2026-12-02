@@ -1080,7 +1080,7 @@ export const EXERCISES = {
     "feel": "The middle of your back and your lats, with your biceps helping.",
     "setup": [
       "Sit on the floor with your legs out in front and your knees slightly bent.",
-      "Loop the middle of the band around the soles of both feet, across the arches, so it cannot slip off.",
+      "Loop the middle of the band around the soles of both feet, across the arches. Keep your toes pulled back toward you the whole time so it stays put, and wrap it once around each foot if it creeps.",
       "Wrap an end around each hand until the band is snug with your arms straight. Sit tall with your shoulders down."
     ],
     "cues": [

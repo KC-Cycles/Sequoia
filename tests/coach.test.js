@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { estimate1RM, muscleSets, weekly, cardio, lifts, insights } from '../js/coach.js';
+import { estimate1RM, muscleSets, weekly, cardio, lifts, liftsByPlace, insights } from '../js/coach.js';
 import { EXERCISES } from '../js/data/exercises.js';
 
 const NOW = Date.UTC(2026, 10, 23, 20), D = 864e5;
@@ -77,4 +77,27 @@ test('riegel predicts a longer race from a shorter one, and formats times and pa
   assert.equal(riegel(1500, 5, 21.0975), 6900);
   assert.equal(timeText(1500), '25:00'); assert.equal(timeText(6900), '1:55:00');
   assert.equal(paceText(540), '9:00'); assert.equal(paceText(630.4), '10:30');
+});
+
+// ---- lifting in two places ----
+const rdl = (id, daysAgo, w, r, feel = '') => S(id, daysAgo, [{ ex: 'rdl', name: 'Dumbbell Romanian deadlift', unit: 'lb each', reps: r, per: '', feel, sets: sets(3, w, r, feel) }]);
+const fp = (id, daysAgo, w, r, feel = '') => S(id, daysAgo, [{ ex: 'floorpress', name: 'Dumbbell floor press', unit: 'lb each', reps: r, per: '', feel, sets: sets(3, w, r, feel) }], 'home');
+
+test('a lighter night at home does not read as lost strength on a lift also done at the gym', () => {
+  const split = { gym: [rdl('g2', 5, 45, 10), rdl('g1', 12, 40, 10)], home: [rdl('h1', 1, 25, 8), fp('h2', 1, 12, 8)] };
+  const rows = liftsByPlace(split, EXERCISES);
+  const r = rows.find(x => x.ex === 'rdl');
+  assert.equal(r.last, 45); assert.equal(r.first, 40); assert.equal(r.change, 5); assert.equal(r.times, 2);
+  const f = rows.find(x => x.ex === 'floorpress');
+  assert.equal(f.last, 12); assert.equal(f.times, 1);
+  assert.equal(rows.filter(x => x.ex === 'rdl').length, 1);
+});
+
+test('insights: home sessions, where reps climb at a fixed weight, are not called stuck or told to add weight', () => {
+  const home = [fp('h3', 1, 12, 10, 'easy'), fp('h2', 3, 12, 9), fp('h1', 5, 12, 8)];
+  const all = insights(home, EXERCISES, [], NOW).map(i => i.id);
+  assert.ok(all.includes('stalled') && all.includes('easy'), 'without the split these fire: ' + all);
+  const ids = insights(home, EXERCISES, [], NOW, []).map(i => i.id);
+  assert.ok(!ids.includes('stalled') && !ids.includes('easy'), String(ids));
+  assert.ok(ids.includes('frequency'), 'the rest of the advice still counts home sessions');
 });

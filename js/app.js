@@ -5,7 +5,7 @@ import { NOTES } from './data/notes.js';
 import { figureSVG } from './figures.js';
 import { num, nextTarget, lastEntries, recommend, status, week, liftTable, logText, localDate, withoutLoggedLifts, volume, compare, adviseSet, itemFeel, pingPlan, duePing, forPlace, byPlace, homeTarget, parseKit } from './engine.js';
 import { createStore } from './store.js';
-import { insights, weekly, muscleSets, cardio, lifts, MUSCLE_ORDER, MUSCLE_NAME, WEEKLY_SETS, riegel, timeText, paceText } from './coach.js';
+import { insights, weekly, muscleSets, cardio, liftsByPlace, MUSCLE_ORDER, MUSCLE_NAME, WEEKLY_SETS, riegel, timeText, paceText } from './coach.js';
 import { VERSION } from './version.js';
 import { loadConfig, saveConfig, clearConfig, createSync, syncLog, validRepo, guessRepo } from './sync.js';
 import { treeRings, yourTree } from './art.js';
@@ -344,11 +344,11 @@ function saveSession() {
 /* ---------- Library ---------- */
 let libMax = 0, libType = 'all';
 const typeOf = s => (['run', 'swim', 'bike', 'mobility'].includes(s.group) ? s.group : 'lift');
-const fits = s => (libType === 'all' || typeOf(s) === libType) && (libMax === 0 || (libMax === 30 ? s.minutes <= 30 : s.minutes >= 40));
+const fits = s => (libType === 'all' || typeOf(s) === libType) && (libMax === 0 || (libMax === 30 ? s.minutes <= 30 : s.minutes > 30));
 function renderLibrary() {
   const busy = st.active && st.active.start ? st.active.sessionId : null;
   let html = '<div class="chips" id="lib-type" role="group" aria-label="Kind of session">' + [['all', 'All'], ['lift', 'Lift'], ['run', 'Run'], ['swim', 'Swim'], ['bike', 'Bike'], ['mobility', 'Mobility']].map(f => '<button type="button" data-type="' + f[0] + '" aria-pressed="' + (libType === f[0]) + '"' + (libType === f[0] ? ' class="on"' : '') + '>' + f[1] + '</button>').join('') + '</div>'
-    + '<div class="chips small" id="lib-filter" role="group" aria-label="Session length">' + [[0, 'Any length'], [30, '30 min or less'], [45, '40 min and up']].map(f => '<button type="button" data-max="' + f[0] + '" aria-pressed="' + (libMax === f[0]) + '"' + (libMax === f[0] ? ' class="on"' : '') + '>' + f[1] + '</button>').join('') + '</div>'
+    + '<div class="chips small" id="lib-filter" role="group" aria-label="Session length">' + [[0, 'Any length'], [30, '30 min or less'], [45, 'Over 30 min']].map(f => '<button type="button" data-max="' + f[0] + '" aria-pressed="' + (libMax === f[0]) + '"' + (libMax === f[0] ? ' class="on"' : '') + '>' + f[1] + '</button>').join('') + '</div>'
     + '<details class="card fold" id="guide"><summary>About this library</summary>'
     + '<p style="margin-top:8px">You do not need to plan a rotation. <strong>Open Today and it picks for you</strong>, from what you have logged and what Strava shows.</p>'
     + '<ul class="points">'
@@ -440,7 +440,8 @@ function enduranceCard(now) {
 }
 function renderCoach() {
   const now = Date.now(), h = st.history, acts = outsideSeen();
-  const ins = insights(h, EXERCISES, acts, now), w = weekly(h, now), m = muscleSets(h, EXERCISES, now, 14), c = cardio(acts, now, 14), rows = lifts(h, EXERCISES).slice(0, 8);
+  const split = byPlace(h, SESSIONS);
+  const ins = insights(h, EXERCISES, acts, now, split.gym), w = weekly(h, now), m = muscleSets(h, EXERCISES, now, 14), c = cardio(acts, now, 14), rows = liftsByPlace(split, EXERCISES).slice(0, 8);
   const n = x => x.toLocaleString('en-US'), half = x => (Number.isInteger(x) ? String(x) : x.toFixed(1));
   const delta = (a, b) => (a === b ? '' : ' <span class="delta ' + (a > b ? 'up' : 'down') + '">' + (a > b ? '▲' : '▼') + '</span>');
   const mins = x => (x < 60 ? x + ' min' : Math.floor(x / 60) + ' h ' + String(x % 60).padStart(2, '0') + ' min');
@@ -552,14 +553,17 @@ function kitWords(kit) { return kit.length > 1 ? kit.slice(0, -1).join(', ') + '
 function kitCard() {
   return '<section class="card" id="kit-card"><h2>Home weights</h2>'
     + '<p style="margin-top:6px" id="kit-now">' + (st.kit.length ? 'Saved: <strong>' + esc(kitWords(st.kit)) + '</strong>.' : 'None saved yet.') + '</p>'
-    + '<ul class="points small" style="font-size:15px"><li><strong>What it does:</strong> when Today is set to Home, every weight target is one of these.</li><li><strong>What to type:</strong> the weight of each pair of dumbbells you have, such as 25, 12, 5, 3.</li><li><strong>Where it lives:</strong> on this phone only.</li></ul>'
+    + '<ul class="points small" style="font-size:15px"><li><strong>What it does:</strong> when Today is set to Home, every weight target is one of these.</li><li><strong>What to type:</strong> the weight of each pair of dumbbells you have, such as 20, 10, 5.</li><li><strong>Where it lives:</strong> on this phone only.</li></ul>'
     + '<label class="small" for="kit-in" style="display:block;margin-top:10px">Dumbbell weights in lb</label><input id="kit-in" type="text" inputmode="text" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" value="' + esc(st.kit.join(', ')) + '">'
     + '<div class="btns"><button class="solid" id="kit-save" type="button">Save weights</button></div></section>';
 }
 function saveKit() {
   const text = $('kit-in').value, kit = parseKit(text);
-  if (text.trim() && !kit.length) return toast('Type weights as numbers, like 25, 12, 5, 3.');
+  if (text.trim() && !kit.length) return toast('Type weights as numbers, like 20, 10, 5.');
   store.setKit(kit);
+  // A home session opened before the weights were saved moves onto them, except lifts already begun.
+  const s = st.active ? byId(st.active.sessionId) : null;
+  if (s && s.place === 'home') { for (const it of libItems(s)) if (EXERCISES[it.ex].unit && !(st.active.sets[it.ex] || []).some(x => x.done)) delete st.active.sets[it.ex]; ensureActive(s); store.save(); }
   renderSettings();
   toast(kit.length ? 'Saved: ' + kitWords(kit) + '.' : 'Home weights cleared.');
 }
@@ -609,7 +613,7 @@ function answerFeel(feel) {
     sets.forEach((y, j) => { if (j > asking.i && !y.done) y.w = String(adv.next); });
     document.querySelectorAll('.set-row[data-ex="' + asking.ex + '"]').forEach(row => { const j = +row.dataset.i, inp = row.querySelector('input.w'); if (inp && j > asking.i && !sets[j].done) inp.value = sets[j].w; });
   }
-  $('dockAdvice').textContent = left ? adv.text : feel === 'easy' ? 'Too easy on your last set. Add weight next session.' : feel === 'hard' ? 'Tough finish. Next session holds this weight.' : 'Right on target.';
+  $('dockAdvice').textContent = left ? adv.text : feel === 'easy' ? (s && s.place === 'home' ? 'Too easy on your last set. Next session asks for more reps.' : 'Too easy on your last set. Add weight next session.') : feel === 'hard' ? 'Tough finish. Next session holds this weight.' : 'Right on target.';
   $('dockAdvice').hidden = false;
   document.querySelectorAll('#dockAsk [data-ask]').forEach(b => { const on = b.dataset.ask === feel; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
   clearTimeout(askT);

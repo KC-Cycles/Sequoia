@@ -66,6 +66,10 @@ test('parseKit reads a loosely typed list of weights', () => {
   assert.deepEqual(parseKit('25, 12, 5, 3'), [3, 5, 12, 25]);
   assert.deepEqual(parseKit('25lb, 12 ,, five; 3'), [3, 12, 25]);
   assert.deepEqual(parseKit('12 12 12.5'), [12, 12.5]);
+  assert.deepEqual(parseKit('25/12/5/3'), [3, 5, 12, 25]);
+  assert.deepEqual(parseKit('25-12-5-3'), [3, 5, 12, 25]);
+  assert.deepEqual(parseKit('25 - 12 - 5'), [5, 12, 25]);
+  assert.deepEqual(parseKit('3 and 5 & 12'), [3, 5, 12]);
 });
 
 test('parseKit returns nothing for empty or impossible input', () => {
@@ -100,7 +104,34 @@ test('a big jump in weight waits for the top of the range twice running', () => 
   assert.deepEqual([once.weight, once.reps], [12, 12]);
   assert.match(once.why, /25 lb/);
   const twice = target([sess('home-hinge', 50, [item('rdl', 12, 12)]), sess('home-hinge', 120, [item('rdl', 12, 12)])]);
-  assert.deepEqual([twice.weight, twice.reps], [25, 8]);
+  assert.deepEqual([twice.weight, twice.reps], [12, 12]);
+  assert.match(twice.why, /four counts/);
+  assert.match(twice.why, /too easy/);
+  const easy = target([sess('home-hinge', 50, [item('rdl', 12, 12, 3, { feel: 'easy' })]), sess('home-hinge', 120, [item('rdl', 12, 12)])]);
+  assert.deepEqual([easy.weight, easy.reps], [25, 8]);
+  const easyOnce = target([sess('home-hinge', 50, [item('rdl', 12, 12, 3, { feel: 'easy' })]), sess('home-hinge', 120, [item('rdl', 12, 11)])]);
+  assert.deepEqual([easyOnce.weight, easyOnce.reps], [12, 12]);
+});
+
+test('a lift with a cap never goes above it, however many weights she owns', () => {
+  const light = { ex: 'press', sets: 3, reps: 6, top: 8, start: 2.5, cap: 5 };
+  const at = (w, r, feel) => sess('home-push', 50, [item('press', w, r, 3, { feel })]);
+  const t = (hist) => homeTarget(hist, EX.press, light, KIT, ALL);
+  assert.deepEqual([t([]).weight, t([]).reps], [3, 6]);
+  let x = t([at(5, 8, 'easy'), { ...at(5, 8, 'easy'), at: NOW - 120 * H, id: 'older' }]);
+  assert.deepEqual([x.weight, x.reps], [5, 8]);
+  assert.match(x.why, /four counts/);
+  x = t([sess('pull', 50, [item('press', 15, 8)])]);
+  assert.equal(x.weight, 5);
+  x = t([at(12, 8)]);
+  assert.equal(x.weight, 5);
+  assert.equal(homeTarget([], EX.press, { ...light, cap: 1 }, KIT, ALL).weight, 3);
+});
+
+test('a weight within a tenth of one she owns is treated as that weight', () => {
+  const t = target([sess('home-hinge', 50, [item('rdl', 12.5, 8)])]);
+  assert.deepEqual([t.weight, t.reps], [12, 9]);
+  assert.match(t.why, /one more rep/i);
 });
 
 test('a small jump in weight happens as soon as the top of the range is reached', () => {

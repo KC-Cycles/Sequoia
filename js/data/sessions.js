@@ -55,7 +55,7 @@ const openbook = { id: 'openbook', name: 'Open book rotation', rx: '6 / side', s
 const hinge = { id: 'hinge', name: 'Hip hinge drill', rx: '10', sets: 1, note: 'Hands on your hips, soft knees. Push your hips back until your hamstrings pull tight, then stand tall.' };
 // At home: the walking pad opens every session.
 const pad = { id: 'pad', name: 'Walking pad', rx: '3:00', sets: 1, timer: 180, note: 'Brisk enough that talking takes a little effort. No pad today? March on the spot.' };
-const homepush = { id: 'easypush', name: 'Easy push-ups', rx: '8', sets: 1, note: 'Hands on the sofa arm or the back of a sturdy chair. Smooth reps to warm your elbows and shoulders.' };
+const homepush = { id: 'easypush', name: 'Easy push-ups', rx: '8', sets: 1, note: 'Hands on the sofa arm or the back of the sofa. Smooth reps to warm your elbows and shoulders.' };
 const rope = (sets) => ({ id: 'rope', name: 'Battle rope waves', rx: sets + ' x 20 sec', sets, timer: 20, note: 'Quarter squat, tall chest, fast alternating waves. Rest 40 seconds between efforts.' });
 
 export const SESSIONS = [
@@ -1046,7 +1046,8 @@ export const SESSIONS = [
     ]
   },
   // ---- At home: pairs of dumbbells, flat bands, a yoga block and a walking pad. Weighted lifts carry a rep range
-  // (reps to top), because with fixed weights the reps climb before the weight does. Starting weights are generic.
+  // (reps to top), because with fixed weights the reps climb before the weight does. A cap keeps a small lift off the
+  // heavy pairs. Starting weights are generic.
   {
     id: 'home-squat', group: 'home', kind: 'squat', place: 'home', lean: 'lower', strength: true, minutes: 35,
     title: 'Squat day at home',
@@ -1101,7 +1102,7 @@ export const SESSIONS = [
       { tag: 'C', name: 'Swim shoulders', kind: 'Tri-set · 3 rounds · rest 45 sec', min: 8, rest: 45, how: 'C1, C2, C3 back to back, then rest 45 seconds. Light and strict beats heavy and sloppy here.', cheer: 'Shoulder blades moving well.',
         items: [{ ex: 'pullapart', lab: 'C1', sets: 3, reps: 15, note: 'Arms straight, shoulders down.' },
           { ex: 'bandrot', lab: 'C2', sets: 3, reps: 12, note: 'Elbows glued to your ribs.' },
-          { ex: 'ytw', lab: 'C3', sets: 3, reps: 6, top: 8, per: 'each letter', start: 2.5, note: 'Lying face down with your lightest pair, or no weight at all.' }] },
+          { ex: 'ytw', lab: 'C3', sets: 3, reps: 6, top: 8, cap: 5, per: 'each letter', start: 2.5, note: 'Lying face down with your lightest pair, or no weight at all.' }] },
       { tag: 'D', name: 'Dead bug', kind: '2 sets · rest 30 sec', min: 3, rest: 30, how: 'Two slow sets to finish.', cheer: 'A full pull day without leaving home.',
         items: [{ ex: 'deadbug', lab: 'D', sets: 2, reps: 8, per: 'side', note: 'Slow and quiet. Lower back stays down.' }] }
     ]
@@ -1117,9 +1118,9 @@ export const SESSIONS = [
         items: [{ ex: 'floorpress', lab: 'A', sets: 4, reps: 8, top: 15, start: 12.5, note: 'Two to three seconds down.' }] },
       { tag: 'B', name: 'Press and push-up', kind: 'Superset · 3 rounds · rest 60 sec', min: 9, rest: 60, how: 'Do B1 on both arms, go straight to B2, then rest 60 seconds.', cheer: 'Shoulders and chest, done.',
         items: [{ ex: 'press', lab: 'B1', sets: 3, reps: 8, top: 12, per: 'side', start: 10, note: 'Standing, one arm at a time. Tall, still torso.' },
-          { ex: 'pushup', lab: 'B2', sets: 3, reps: 8, note: 'Hands on the sofa arm. When 12 is easy, move to a chair seat, then the floor.' }] },
+          { ex: 'pushup', lab: 'B2', sets: 3, reps: 8, note: 'Hands on the sofa arm. When 12 is easy, move to the seat of a chair pushed against a wall, then the floor.' }] },
       { tag: 'C', name: 'Shoulders and arms', kind: 'Tri-set · 3 rounds · rest 45 sec', min: 8, rest: 45, how: 'C1, C2, C3 back to back, then rest 45 seconds.', cheer: 'Sleeves optional from here.',
-        items: [{ ex: 'latraise', lab: 'C1', sets: 3, reps: 10, top: 15, start: 5, note: 'Light and strict. Three seconds down.' },
+        items: [{ ex: 'latraise', lab: 'C1', sets: 3, reps: 10, top: 15, cap: 12, start: 5, note: 'Light and strict. Three seconds down.' },
           { ex: 'tri', lab: 'C2', sets: 3, reps: 10, top: 15, start: 12.5, note: 'One dumbbell in both hands.' },
           { ex: 'hammer', lab: 'C3', sets: 3, reps: 10, top: 15, start: 10, note: 'Palms face each other the whole time.' }] },
       { tag: 'D', name: 'Plank', kind: '2 sets · rest 30 sec', min: 3, rest: 30, how: 'Two honest holds and you are done.', cheer: 'A full push day without leaving home.',

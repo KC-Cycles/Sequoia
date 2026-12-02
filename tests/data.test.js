@@ -232,3 +232,17 @@ test('every weighted home lift has a rep range to climb, and every home warm-up 
 test('gym sessions carry no rep range, so their targets work as before', () => {
   for (const s of SESSIONS.filter(x => x.group !== 'home')) for (const b of s.blocks) for (const i of b.items) assert.equal(i.top, undefined, s.id);
 });
+
+test('small shoulder lifts at home stay light: a cap keeps them off the heavy pairs', () => {
+  const items = HOME.flatMap(s => s.blocks.flatMap(b => b.items.filter(i => i.ex)));
+  for (const i of items.filter(x => x.ex === 'ytw')) assert.ok(i.cap > 0 && i.cap <= 5, 'ytw cap ' + i.cap);
+  for (const i of items.filter(x => x.ex === 'latraise')) assert.ok(i.cap > 0 && i.cap <= 12, 'latraise cap ' + i.cap);
+  assert.ok(items.some(x => x.ex === 'ytw') && items.some(x => x.ex === 'latraise'));
+});
+
+test('home safety copy: the band row keeps the band on the feet, and push-ups never use a chair back', () => {
+  assert.match(EXERCISES.bandrow.setup.join(' '), /toes pulled back/);
+  for (const s of HOME) assert.ok(!/back of a (sturdy )?chair/i.test(JSON.stringify(s)), s.id);
+  const push = HOME.find(s => s.kind === 'push');
+  assert.match(JSON.stringify(push), /against a wall/);
+});

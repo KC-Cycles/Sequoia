@@ -93,7 +93,8 @@ export function byPlace(history, sessions) {
 // The weights someone owns, from a loosely typed list such as "25, 12, 5, 3". Lightest first.
 export function parseKit(text) {
   const out = new Set();
-  for (const tok of String(text == null ? '' : text).split(/[\s,;]+/)) {
+  // A dash between two numbers separates them (25-12-5); a leading dash is a minus sign and is thrown out below.
+  for (const tok of String(text == null ? '' : text).replace(/(\d)\s*-\s*(?=\d)/g, '$1 ').split(/[\s,;\/&]+/)) {
     const n = parseFloat(tok);
     if (Number.isFinite(n) && n > 0 && n <= 200) out.add(Math.round(n * 100) / 100);
   }
@@ -112,8 +113,13 @@ const BIG_JUMP = 1.5;   // a next weight more than this many times the current o
 export function homeTarget(history, ex, item, kit, sessions) {
   const bottom = num(item.reps), top = Math.max(bottom || 0, num(item.top) || 0) || bottom;
   if (!ex || !ex.unit) return { weight: null, reps: bottom, why: '' };
-  const own = (Array.isArray(kit) ? kit : []).filter(k => Number.isFinite(k) && k > 0).sort((a, b) => a - b);
-  if (!own.length) return { ...nextTarget(history, ex, item), reps: bottom };
+  const all = (Array.isArray(kit) ? kit : []).filter(k => Number.isFinite(k) && k > 0).sort((a, b) => a - b);
+  if (!all.length) return { ...nextTarget(history, ex, item), reps: bottom };
+  // A cap keeps small shoulder lifts off the heavy pairs. If nothing she owns is that light, the lightest will do.
+  const cap = num(item.cap), under = cap === null ? all : all.filter(k => k <= cap);
+  const own = under.length ? under : [all[0]], capped = own.length < all.length;
+  // A weight within a tenth of one she owns (12.5 against 12) is that weight.
+  const snap = w => { const k = nearest(own, w); return w !== null && Math.abs(k - w) <= w * 0.1 ? k : w; };
   const split = byPlace(history, sessions);
   const from = (w, source) => {
     const k = nearest(own, w);
@@ -121,10 +127,10 @@ export function homeTarget(history, ex, item, kit, sessions) {
       : { weight: k, reps: bottom, why: k > w ? 'A little heavier than ' + source + ', so start at the low end of the reps.' : 'The same weight as ' + source + '.' };
   };
   const prior = lastEntries(split.home, item.ex, 2);
-  const last = prior[0], base = last ? sustained(last) : null;
+  const last = prior[0], base = last ? snap(sustained(last)) : null;
   if (base === null) {
     const gym = lastEntries(split.gym, item.ex, 1)[0], g = gym ? sustained(gym) : null;
-    if (g !== null) return from(g, 'your gym weight');
+    if (g !== null) return from(snap(g), 'your gym weight');
     return { weight: nearest(own, num(item.start) || 0), reps: bottom, why: 'Starting guess from the weights you have. Adjust it after your first set.' };
   }
   if (!own.includes(base)) return from(base, 'last time');
@@ -139,11 +145,13 @@ export function homeTarget(history, ex, item, kit, sessions) {
   if (last.feel === 'hard') return { weight: base, reps: aimed, why: 'Same again: last time felt too hard.' };
   if (!clean(last)) return { weight: base, reps: aimed, why: 'Same again: finish every rep before adding more.' };
   if (aimed < top) return { weight: base, reps: aimed + 1, why: 'One more rep: you hit every rep last time.' };
-  if (up === undefined) return { weight: base, reps: top, why: /sec|steps/.test(item.per || '') ? 'This is your heaviest weight, at the top of the range. Hold it there and keep it tidy.' : 'This is your heaviest weight. Slow each lowering to four counts to keep it hard.' };
+  if (up === undefined) return { weight: base, reps: top, why: /sec|steps/.test(item.per || '') ? 'This is your heaviest weight, at the top of the range. Hold it there and keep it tidy.' : (capped ? 'This lift stays light on purpose.' : 'This is your heaviest weight.') + ' Slow each lowering to four counts to keep it hard.' };
   if (up > base * BIG_JUMP) {
     const before = prior[1];
-    const twice = before && sustained(before) === base && num(before.reps) >= top && before.feel !== 'hard' && clean(before);
-    if (!twice) return { weight: base, reps: top, why: 'Hit ' + top + ' reps once more, then it is up to ' + fmtStep(up) + ' lb. That is a big jump.' };
+    // A jump this big cannot be earned by reps alone, so it also waits until the top of the range feels too easy.
+    const twice = before && snap(sustained(before)) === base && num(before.reps) >= top && before.feel !== 'hard' && clean(before);
+    if (!twice) return { weight: base, reps: top, why: 'Hit ' + top + ' reps once more. The next weight is ' + fmtStep(up) + ' lb, which is a big jump.' };
+    if (last.feel !== 'easy') return { weight: base, reps: top, why: 'Stay here and slow each lowering to four counts. The next weight is ' + fmtStep(up) + ' lb, a big jump, so it waits until you rate this too easy.' };
   }
   return { weight: up, reps: bottom, why: 'Up to ' + fmtStep(up) + ' lb: you topped out the reps. Fewer reps to start.' };
 }
