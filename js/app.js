@@ -5,10 +5,11 @@ import { NOTES } from './data/notes.js';
 import { figureSVG } from './figures.js';
 import { num, nextTarget, lastEntries, recommend, status, week, liftTable, logText, localDate, withoutLoggedLifts, volume, compare, adviseSet, itemFeel, pingPlan, duePing, forPlace, byPlace, homeTarget, parseKit } from './engine.js';
 import { createStore } from './store.js';
-import { insights, weekly, muscleSets, cardio, liftsByPlace, MUSCLE_ORDER, MUSCLE_NAME, WEEKLY_SETS, riegel, timeText, paceText } from './coach.js';
+import { weekly, muscleSets, cardio, liftsByPlace, MUSCLE_ORDER, MUSCLE_NAME, WEEKLY_SETS, riegel, timeText, paceText } from './coach.js';
 import { VERSION } from './version.js';
 import { loadConfig, saveConfig, clearConfig, createSync, syncLog, validRepo, guessRepo } from './sync.js';
-import { treeRings, yourTree } from './art.js';
+import { treeRings, yourTree, seasonTrail } from './art.js';
+import { seasonPlan, seasonNow, doseText, GUIDE } from './season.js';
 
 /* ---------- setup ---------- */
 function safeStorage() {
@@ -131,7 +132,7 @@ function whereRow(name, r) {
 }
 function recentList(now) {
   const since = now - 7 * 864e5, rows = [], minor = {};
-  for (const h of st.history) { const at = h.at || new Date(h.date + 'T12:00:00').getTime(); if (at >= since) rows.push({ at, text: 'Lift · ' + h.title, tag: '' }); }
+  for (const h of st.history) { const at = h.at || new Date(h.date + 'T12:00:00').getTime(); if (at >= since) rows.push({ at, text: 'Lift · ' + h.title, tag: '', lift: true }); }
   for (const a of outsideSeen()) {
     const at = actEnd(a);
     if (at < since || at > now + 6e5) continue;
@@ -142,15 +143,21 @@ function recentList(now) {
   }
   rows.sort((x, y) => y.at - x.at);
   const small = Object.entries(minor).map(([k, n]) => n + ' short ' + k.toLowerCase() + (n === 1 ? '' : 's')).join(', ');
-  if (!rows.length && !small) return '<p class="small" style="margin-top:8px">Nothing in the last seven days yet.</p>';
-  return '<ul class="recent">' + rows.slice(0, 10).map(r => '<li><span class="rd">' + esc(new Date(r.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })) + '</span><span>' + esc(r.text) + (r.tag ? ' <em>' + r.tag + '</em>' : '') + '</span></li>').join('') + '</ul>'
-    + (small ? '<p class="small" style="margin-top:6px">Earlier this week: ' + esc(small) + '.</p>' : '');
+  if (!rows.length && !small) return '<p class="small" style="margin-top:10px">Nothing in the last seven days yet.</p>';
+  const mark = lift => '<span class="mk"><i class="' + (lift ? 'dot' : 'ring') + '"></i></span>';
+  return '<ul class="recent">' + rows.slice(0, 10).map(r => '<li>' + mark(r.lift) + '<span class="rd">' + esc(new Date(r.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric' })) + '</span><span>' + esc(r.text) + (r.tag ? ' <em>' + r.tag + '</em>' : '') + '</span></li>').join('')
+    + (small ? '<li class="more">' + mark(false) + '<span class="rd">Earlier</span><span>' + esc(small.charAt(0).toUpperCase() + small.slice(1)) + '</span></li>' : '') + '</ul>';
 }
 
 // First sentence in bold, the rest as written.
 function leadBold(text) {
   const i = text.indexOf('. ');
   return i < 0 ? '<strong>' + esc(text) + '</strong>' : '<strong>' + esc(text.slice(0, i + 1)) + '</strong>' + esc(text.slice(i + 1));
+}
+// The gist of a longer description: its first sentence, or two when the first is only a few words.
+function gist(text) {
+  const parts = String(text || '').match(/[^.]+\.(\s|$)/g) || [String(text || '')], a = parts[0].trim();
+  return a.length >= 40 || parts.length < 2 ? a : a + ' ' + parts[1].trim();
 }
 let noteShift = 0;
 // The thirty-minute version of a session's kind of day, if the library has one.
@@ -181,9 +188,9 @@ function renderToday() {
   const s = rec.sessionId ? byId(rec.sessionId) : null;
   const act = st.active && st.active.start ? activeSession() : null;
   const days = week(st.history, now), m7 = muscleSets(st.history, EXERCISES, now, 7);
-  const note = NOTES[(Math.floor((now - new Date(now).getTimezoneOffset() * 60000) / 864e5) + noteShift) % NOTES.length];
+  const noteNo = (Math.floor((now - new Date(now).getTimezoneOffset() * 60000) / 864e5) + noteShift) % NOTES.length, note = NOTES[noteNo];
   const today = localDate(now);
-  const about = x => '<p class="about" id="today-about"><strong>What it trains:</strong> ' + esc((GROUPS[(x.place === 'home' && x.kind) || x.group] || {}).about || '') + '</p>';
+  const about = x => '<p class="about" id="today-about"><strong>What it trains:</strong> ' + esc(gist((GROUPS[(x.place === 'home' && x.kind) || x.group] || {}).about)) + '</p>';
   let hero;
   if (act) {
     hero = '<section class="hero ' + tone(act) + '">' + TOPO + '<div class="eyebrow">In progress</div><h1 id="today-title">' + esc(act.title) + '</h1>'
@@ -193,30 +200,30 @@ function renderToday() {
     const last = st.history.find(h => h.sessionId === s.id);
     const nx = rec.light && rec.next && rec.next.sessionId ? byId(rec.next.sessionId) : null;
     hero = '<section class="hero ' + tone(s) + '">' + TOPO + '<div class="eyebrow">Do this next</div><h1 id="today-title">' + esc(s.title) + '</h1>'
+      + '<div class="meta"><span>' + s.minutes + ' min</span><span>' + esc((GROUPS[s.group] || {}).short || LEAN[s.lean]) + '</span><span>' + (last ? 'Last done ' + esc(nice(last.date)) : 'New to you') + '</span></div>'
       + '<p class="why" id="today-why">' + esc(rec.why) + '</p>' + about(s)
       + (nx ? '<p class="about" id="next-up"><strong>Next heavy session:</strong> ' + esc(nx.title) + ', from ' + esc(whenText(rec.next.readyAt)) + '.</p>' : '')
-      + '<div class="meta"><span>' + s.minutes + ' min</span><span>' + esc((GROUPS[s.group] || {}).short || LEAN[s.lean]) + '</span><span>' + (last ? 'Last done ' + esc(nice(last.date)) : 'New to you') + '</span></div>'
       + '<div class="btns"><button class="solid" id="start-rec" data-id="' + esc(s.id) + '" type="button">Start session</button>' + (quick(s) ? '<button class="ghost" id="start-short" data-id="' + esc(quick(s).id) + '" type="button">Only have 30 min?</button>' : '') + '<a class="ghost" href="#library">Pick another</a></div></section>';
   } else {
     const nx = rec.next && rec.next.sessionId ? byId(rec.next.sessionId) : null;
     hero = '<section class="hero">' + TOPO + '<div class="eyebrow">Do this next</div><h1 id="today-title">Rest day, earned</h1>'
       + '<p class="why" id="today-why">' + esc(rec.why) + '</p>'
-      + (nx ? '<p class="about" id="next-up"><strong>Next up:</strong> ' + esc(nx.title) + (rec.next.readyAt ? ', from ' + esc(whenText(rec.next.readyAt)) : ' tomorrow') + '. ' + esc((GROUPS[nx.group] || {}).about || '') + '</p>' : '')
+      + (nx ? '<p class="about" id="next-up"><strong>Next up:</strong> ' + esc(nx.title) + (rec.next.readyAt ? ', from ' + esc(whenText(rec.next.readyAt)) : ' tomorrow') + '. ' + esc(gist((GROUPS[nx.group] || {}).about)) + '</p>' : '')
       + '<div class="btns">' + (nx ? '<button class="ghost" type="button" id="start-next" data-id="' + esc(nx.id) + '">Start it anyway</button>' : '') + '<a class="ghost" href="#library">Browse the library</a></div></section>';
   }
   const rings = d => { const seen = new Set(); for (const a of outsideSeen()) if (localDate(actEnd(a)) === d.date) seen.add(a.sport); return [...seen].slice(0, 3).map(k => '<span class="ring" title="' + esc(k) + '"></span>').join(''); };
   $('view-today').innerHTML = '<div class="wrap"><header class="top"><div class="eyebrow">' + esc(nice(today)) + '</div><h1 style="margin-top:6px">Today</h1></header><main style="margin-top:14px">' + placeControl() + hero
     + '<section class="card" id="where"><h2>Where you are</h2>' + whereRow('Legs', where.lower) + whereRow('Upper body', where.upper)
-    + '<h3 style="margin-top:16px">Last seven days</h3>' + recentList(now)
+    + '<h3 style="margin-top:16px">Last seven days</h3>'
     + '<div class="week">' + days.map(d => '<div class="day' + (d.date === today ? ' today' : '') + (d.sessions.length ? ' lifted' : rings(d) ? ' moved' : '') + '"><div class="d">' + d.label + '</div><div class="n">' + Number(d.date.slice(8)) + '</div><div class="dots">'
       + d.sessions.map(x => '<span class="dot tone-' + esc((GROUPS[x.group] || {}).tone || 'light') + '" title="' + esc(x.title) + '"></span>').join('') + rings(d) + '</div></div>').join('') + '</div>'
-    + '<p class="small" style="margin-top:8px">Filled dot: a lift. Open ring: a ride, run, swim or other activity.</p>'
-    + (outside.asOf ? '<p class="small" id="activity-asof">Strava activity as of ' + esc(whenText(new Date(outside.asOf).getTime())) + '. Pull down to check for newer.</p>' : '')
-    + '<div class="btns"><button class="ghost" id="refresh-now" type="button">Check for new data</button></div></section>'
+    + '<div class="key" id="week-key"><span><i class="kd lifted"><b class="dot"></b></i>Lift</span><span><i class="kd moved"><b class="ring"></b></i>Ride, run, swim or other</span></div>'
+    + recentList(now)
+    + '<div class="asof">' + (outside.asOf ? '<span class="small" id="activity-asof">Strava as of ' + esc(whenText(new Date(outside.asOf).getTime())) + '</span>' : '<span class="small">' + (sync ? 'Waiting for Strava' : 'Strava is not connected') + '</span>') + '<button class="ghost mini" id="refresh-now" type="button">Refresh</button></div></section>'
     + '<section class="card" id="week-muscles"><h2>Muscles this week</h2><p class="small" style="margin-top:4px;font-size:15px">Hard sets in the last 7 days. The flag marks ' + WEEKLY_SETS + '.</p>' + muscleScore(m7, WEEKLY_SETS) + '<div class="mrows">' + muscleRows(m7, WEEKLY_SETS) + '</div>'
     + '<ul class="points small" style="font-size:15px"><li><strong>Aim for twice a week.</strong> A muscle group grows best when it gets hard work about twice a week, adding up to around ten sets.</li><li><strong>Once a week</strong> mostly holds what you have.</li><li><strong>Why:</strong> the rebuilding after a session lasts a day or two. A second session a few days later starts the next round.</li></ul></section>'
-    + '<section class="card note-card"><div class="eyebrow">Field notes</div><h2 id="note-title">' + esc(note.title) + '</h2><p class="finding" style="margin-top:8px">' + leadBold(note.body) + '</p>'
-    + '<ul class="points"><li><strong>Why it matters for you:</strong> ' + esc(note.why) + '</li></ul><div class="btns"><button class="ghost" id="note-next" type="button">Another note</button></div></section></main></div>';
+    + '<section class="card note-card notebook"><div class="nb-top"><span class="eyebrow">Field notes</span><span class="nb-no">No. ' + (noteNo + 1) + '</span></div><div class="nb-page"><h2 id="note-title">' + esc(note.title) + '</h2><p class="finding" style="margin-top:8px">' + leadBold(note.body) + '</p>'
+    + '<ul class="points"><li><strong>Why it matters for you:</strong> ' + esc(note.why) + '</li></ul><div class="btns"><button class="ghost" id="note-next" type="button">Another note</button></div></div></section></main></div>';
 }
 
 /* ---------- Workout ---------- */
@@ -394,30 +401,62 @@ function lifetimeLine(h) {
 }
 function renderProgress() {
   const rows = liftTable(st.history, EXERCISES, SESSIONS, st.kit), h = st.history;
+  const est = new Map(liftsByPlace(byPlace(h, SESSIONS), EXERCISES).map(r => [r.ex, r]));
+  const since = e => (e && e.times > 1 && e.change ? ' · ' + (e.change > 0 ? 'up ' + e.change : 'down ' + -e.change) + ' lb since your first' : '');
+  const w = weekly(h, Date.now()), n = x => x.toLocaleString('en-US');
+  const delta = (a, b) => (a === b ? '' : ' <span class="delta ' + (a > b ? 'up' : 'down') + '">' + (a > b ? '▲' : '▼') + '</span>');
   $('view-progress').innerHTML = '<div class="wrap"><header class="top"><div class="eyebrow">Progress</div><h1 style="margin-top:6px">What you have lifted</h1><p class="lede">'
     + (h.length ? h.length + (h.length === 1 ? ' session' : ' sessions') + ' logged. Most recent: ' + esc(nice(h[0].date)) + '.' : 'Nothing logged yet. Finish a session and it shows up here.') + '</p></header><main>'
     + '<section class="card" id="tree"><h2>Your tree</h2><p class="small" style="margin-top:6px;font-size:15px">Every session you log adds a growth ring. ' + (h.length ? h.length + (h.length === 1 ? ' ring' : ' rings') + ' so far.' : 'Yours starts with the first one.') + '</p>' + yourTree(h)
     + '<p id="lifetime" style="text-align:center;margin-top:8px;font-weight:600">' + esc(lifetimeLine(h)) + '</p>'
     + '<div class="legend"><span><i class="dot tone-lower"></i>Legs</span><span><i class="dot tone-upper"></i>Upper body</span><span><i class="dot tone-whole"></i>Whole body</span><span><i class="dot tone-light"></i>Circuits and short</span></div></section>'
-    + '<section class="card"><h2>Your lifts</h2><div id="lifts">' + (rows.length ? '<table><thead><tr><th>Lift</th><th class="n">Last</th><th class="n">Next</th></tr></thead><tbody>'
-      + rows.map(r => '<tr data-ex="' + esc(r.ex) + '"><td>' + esc(r.name) + '<span class="sub">Best ' + esc(show(r.best, r.unit)) + (r.milestone ? ' · milestone ' + esc(show(r.milestone, r.unit)) : '') + '</span></td><td class="n last">' + esc(show(r.last, r.unit)) + '</td><td class="n next">' + esc(show(r.next, r.unit)) + '</td></tr>').join('')
-      + '</tbody></table>' : '<p class="small" style="margin-top:6px">Weights you log are tracked here, lift by lift, with the next target for each.</p>') + '</div></section>'
+    + '<section class="card"><h2>Your lifts</h2><div id="lifts">' + (rows.length ? rows.map(r => '<div class="lift" data-ex="' + esc(r.ex) + '"><div class="ln">' + esc(r.name) + '<span class="sub">Best ' + esc(show(r.best, r.unit)) + since(est.get(r.ex)) + (r.milestone ? ' · milestone ' + esc(show(r.milestone, r.unit)) : '') + '</span></div>'
+      + '<dl class="nums"><div><dt>Last</dt><dd class="last">' + esc(show(r.last, r.unit)) + '</dd></div><div><dt>Next</dt><dd class="next">' + esc(show(r.next, r.unit)) + '</dd></div><div><dt>Est. max</dt><dd class="est">' + (est.get(r.ex) ? est.get(r.ex).est + ' lb' : '') + '</dd></div></dl></div>').join('')
+      + '<p class="small" style="margin-top:10px">Est. max is worked out from your best recent set (the Epley formula). It is a yardstick for progress, not a lift to attempt.</p>'
+      : '<p class="small" style="margin-top:6px">Weights you log are tracked here, lift by lift, with the next target for each.</p>') + '</div></section>'
+    + '<section class="card"><h2>This week against last</h2><table id="week-compare"><thead><tr><th></th><th class="n">Last 7 days</th><th class="n">7 before</th></tr></thead><tbody>'
+    + '<tr><td>Sessions</td><td class="n">' + w.now.sessions + delta(w.now.sessions, w.before.sessions) + '</td><td class="n">' + w.before.sessions + '</td></tr>'
+    + '<tr><td>Working sets</td><td class="n">' + w.now.sets + delta(w.now.sets, w.before.sets) + '</td><td class="n">' + w.before.sets + '</td></tr>'
+    + '<tr><td>Pounds lifted</td><td class="n">' + n(w.now.pounds) + ' lb' + delta(w.now.pounds, w.before.pounds) + '</td><td class="n">' + n(w.before.pounds) + ' lb</td></tr></tbody></table></section>'
     + '<section class="card"><h2>Sessions</h2><div id="sessions" style="margin-top:8px">' + (h.length ? h.map(s => '<details class="sess"><summary><span><span class="when">' + esc(nice(s.date)) + ' · ' + esc(s.title) + '</span><span class="m">' + clock(s.durationSec) + ' · ' + (s.setsDone || 0) + ' of ' + (s.setsTotal || 0) + ' sets' + (volume(s.items) ? ' · ' + volume(s.items).toLocaleString('en-US') + ' lb' : '') + '</span></span></summary><ul>'
       + s.items.filter(it => (it.sets || []).some(x => x.done)).map(it => '<li>' + esc(it.name) + ': ' + esc(setsText(it)) + (FEEL[it.feel] ? ' · ' + FEEL[it.feel].toLowerCase() : '') + (volume([it]) ? ' · ' + volume([it]).toLocaleString('en-US') + ' lb' : '') + '</li>').join('') + '</ul><div class="btns del"><button class="ghost" type="button" data-del="' + esc(s.id) + '">Delete this session</button><span hidden>Delete it for good? <button class="solid" type="button" data-del-yes="' + esc(s.id) + '">Yes, delete</button> <button class="ghost" type="button" data-del-no>Keep</button></span></div></details>').join('') : '<p class="small">No sessions yet.</p>') + '</div></section>'
     + '<section class="card"><h2>Ask your coach</h2><p style="margin-top:6px">Copy your log and paste it into your chat with Claude for a review or new sessions.</p><div class="btns"><button class="ghost" id="copy-log" type="button">Copy log for Claude</button></div><textarea id="log-out" hidden readonly aria-label="Your log as text"></textarea></section></main></div>';
 }
 
 /* ---------- Settings ---------- */
-/* ---------- Coach ---------- */
-let coachNote = null;
-try { coachNote = JSON.parse(storage.getItem('sequoia-coach') || 'null'); } catch (e) { coachNote = null; }
-function coachNoteCard() {
-  const c = coachNote;
-  if (!c || typeof c !== 'object' || !c.headline) return '';
-  const pts = Array.isArray(c.points) ? c.points.filter(p => p && p.text) : [], next = Array.isArray(c.next) ? c.next.filter(x => typeof x === 'string') : [];
-  return '<section class="card note-card" id="coach-note"><div class="eyebrow">From your coach' + (c.updated ? ' · ' + esc(nice(String(c.updated))) : '') + '</div><h2>' + esc(c.headline) + '</h2>'
-    + (pts.length ? '<ul class="points">' + pts.map(p => '<li>' + (p.lead ? '<strong>' + esc(p.lead) + '</strong> ' : '') + esc(p.text) + '</li>').join('') + '</ul>' : '')
-    + (next.length ? '<h3 class="sub">Next</h3><ol class="points">' + next.map(x => '<li>' + esc(x) + '</li>').join('') + '</ol>' : '') + '</section>';
+/* ---------- Season ---------- */
+// The race and its dates are personal, so they come from the private data (season.json), never from the app's own files.
+let seasonCfg = null;
+try { seasonCfg = JSON.parse(storage.getItem('sequoia-season') || 'null'); storage.removeItem('sequoia-coach'); } catch (e) { seasonCfg = null; }
+function setSeason(d) {
+  if (!seasonPlan(d)) return false;
+  seasonCfg = d;
+  try { storage.setItem('sequoia-season', JSON.stringify(d)); } catch (e) { /* kept for this visit only */ }
+  return true;
+}
+const dateText = (d, opts) => { try { return new Date(d + 'T12:00:00').toLocaleDateString(undefined, opts); } catch (e) { return d; } };
+const shortDate = d => dateText(d, { month: 'short', day: 'numeric' });
+const fullDate = d => dateText(d, { weekday: 'short', month: 'short', day: 'numeric', year: 'numeric' });
+// The countdown and trail map, then what lifting should look like in the phase she is in.
+function seasonCards(now) {
+  const plan = seasonPlan(seasonCfg);
+  if (!plan) return '<section class="card" id="season-empty"><h2>Set your season</h2><p style="margin-top:6px">Sequoia can count the weeks to your race and show how lifting should change on the way there.</p><p class="small">Tell Claude the race, its date and the day training starts.</p></section>';
+  const at = seasonNow(plan, localDate(now)), g = GUIDE[at.phase], doneN = weekly(st.history, now).now.sessions;
+  const far = at.daysToRace > 13, count = n => n + (n === 1 ? ' day' : ' days');
+  const big = at.phase === 'after' ? '<strong>✓</strong><span>' + esc(plan.race.name) + ' is done<em>' + esc(fullDate(plan.race.date)) + '</em></span>'
+    : at.phase === 'race' ? '<strong>0</strong><span>days to go. It is race day<em>' + esc(plan.race.name) + '</em></span>'
+    : '<strong>' + (far ? at.weeksToRace : at.daysToRace) + '</strong><span>' + (far ? 'weeks' : at.daysToRace === 1 ? 'day' : 'days') + ' to ' + esc(plan.race.name) + '<em>' + esc(fullDate(plan.race.date)) + (plan.race.kind ? ' · ' + esc(plan.race.kind) : '') + '</em></span>';
+  const here = at.phase === 'before' ? 'You are here: off-season. The climb starts ' + esc(shortDate(plan.start)) + ', in ' + (at.daysToStart > 13 ? at.weeksToStart + ' weeks' : count(at.daysToStart)) + '.'
+    : at.phase === 'race' || at.phase === 'after' ? '' : 'You are here: week ' + at.phaseWeek + ' of ' + at.phaseWeeks + ' in ' + g.name.toLowerCase() + '.';
+  const rows = plan.phases.map(p => '<li class="ph' + (p.key === at.phase ? ' on' : '') + '" data-phase="' + p.key + '"><i class="sw band-' + p.key + '"></i><div><strong>' + GUIDE[p.key].name + '</strong><span class="small when"> from ' + esc(shortDate(p.from)) + ' · ' + p.weeks + (p.weeks === 1 ? ' week' : ' weeks') + '</span>'
+    + '<span class="small">' + esc(GUIDE[p.key].about) + '</span><span class="small lifting">Lifting: ' + esc(doseText(GUIDE[p.key].dose).toLowerCase()) + '.</span></div></li>').join('');
+  const pips = g.dose[1] ? '<span class="pips" aria-hidden="true">' + Array.from({ length: Math.max(g.dose[1], Math.min(doneN, 4)) }, (_, i) => '<i' + (i < doneN ? ' class="on"' : '') + '></i>').join('') + '</span>' : '';
+  return '<section class="card" id="season-map"><div class="score"><div class="big">' + big + '</div></div>' + seasonTrail(plan.phases, at.phase === 'before' ? null : at.pos)
+    + (here ? '<p class="here-note" id="season-here">' + here + '</p>' : '') + '<ul class="phases">' + rows + '</ul>'
+    + (plan.provisional ? '<p class="small" id="season-provisional" style="margin-top:10px">These dates are placeholders. Tell Claude your race date and the day training starts, and this page will update.</p>' : '') + '</section>'
+    + '<section class="card" id="season-lift"><div class="eyebrow">Lifting right now · ' + esc(g.name) + '</div><h2 style="margin-top:4px">' + esc(g.lift) + '</h2><p style="margin-top:6px">' + esc(g.about) + '</p>'
+    + '<div class="dose"><div><strong>' + esc(doseText(g.dose)) + '</strong><span class="small">' + doneN + (doneN === 1 ? ' session' : ' sessions') + ' logged in the last 7 days</span></div>' + pips + '</div>'
+    + '<ul class="points">' + g.points.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul></section>';
 }
 // Numbers worked out from Strava: heart-rate zone, paces, best times and what they predict.
 function enduranceCard(now) {
@@ -438,31 +477,15 @@ function enduranceCard(now) {
   return '<section class="card"><h2>Endurance numbers</h2><table id="endurance"><tbody>' + rows.join('') + '</tbody></table>'
     + '<p class="small" style="margin-top:8px">Predictions use Riegel’s formula, which stretches a recent race time to a longer distance. They assume you train for that distance.</p></section>';
 }
-function renderCoach() {
-  const now = Date.now(), h = st.history, acts = outsideSeen();
-  const split = byPlace(h, SESSIONS);
-  const ins = insights(h, EXERCISES, acts, now, split.gym), w = weekly(h, now), m = muscleSets(h, EXERCISES, now, 14), c = cardio(acts, now, 14), rows = liftsByPlace(split, EXERCISES).slice(0, 8);
-  const n = x => x.toLocaleString('en-US'), half = x => (Number.isInteger(x) ? String(x) : x.toFixed(1));
-  const delta = (a, b) => (a === b ? '' : ' <span class="delta ' + (a > b ? 'up' : 'down') + '">' + (a > b ? '▲' : '▼') + '</span>');
+function renderSeason() {
+  const now = Date.now(), c = cardio(outsideSeen(), now, 14);
   const mins = x => (x < 60 ? x + ' min' : Math.floor(x / 60) + ' h ' + String(x % 60).padStart(2, '0') + ' min');
   const anyCardio = c.Ride.count + c.Run.count + c.Swim.count > 0;
-  $('view-coach').innerHTML = '<div class="wrap"><header class="top"><div class="eyebrow">Coach</div><h1 style="margin-top:6px">Your numbers</h1><p class="lede">Worked out from your log' + (outside.asOf ? ' and Strava' : '') + '. It updates every time you finish a session.</p></header><main>'
-    + '<section class="card"><h2>Muscle balance</h2><p class="small" style="margin-top:6px;font-size:15px">Hard sets in the last 14 days. A full set counts for the main muscle and half for helpers. The line marks ' + WEEKLY_SETS * 2 + ', about ten a week, a common target once you lift regularly.</p><div id="muscles">'
-    + muscleRows(m, WEEKLY_SETS * 2) + '</div></section>'
-    + '<section class="card"><h2>This week against last</h2><table id="week-compare"><thead><tr><th></th><th class="n">Last 7 days</th><th class="n">7 before</th></tr></thead><tbody>'
-    + '<tr><td>Sessions</td><td class="n">' + w.now.sessions + delta(w.now.sessions, w.before.sessions) + '</td><td class="n">' + w.before.sessions + '</td></tr>'
-    + '<tr><td>Working sets</td><td class="n">' + w.now.sets + delta(w.now.sets, w.before.sets) + '</td><td class="n">' + w.before.sets + '</td></tr>'
-    + '<tr><td>Pounds lifted</td><td class="n">' + n(w.now.pounds) + ' lb' + delta(w.now.pounds, w.before.pounds) + '</td><td class="n">' + n(w.before.pounds) + ' lb</td></tr></tbody></table></section>'
+  $('view-season').innerHTML = '<div class="wrap"><header class="top"><div class="eyebrow">Season</div><h1 style="margin-top:6px">The road to race day</h1><p class="lede">Where you are in the season, and what lifting should look like there.</p></header><main>'
+    + seasonCards(now)
     + '<section class="card"><h2>Cardio, last 14 days</h2>' + (anyCardio ? '<div id="cardio">' + ['Ride', 'Run', 'Swim'].map(k => '<div class="mrow wide"><span class="ml">' + k + 's</span><span class="mb plain"><i style="width:' + (100 * c[k].minutes / Math.max(1, c.Ride.minutes, c.Run.minutes, c.Swim.minutes)) + '%"' + (c[k].count ? '' : ' class="zero"') + '></i></span><span class="mn">' + (c[k].count ? c[k].count + ' \u00b7 ' + mins(c[k].minutes) : '0') + '</span></div>').join('') + '</div>'
       : '<p class="small" style="margin-top:6px">' + (sync ? 'No rides, runs or swims in the last two weeks.' : 'Connect Private sync in Settings to bring in Strava.') + '</p>') + '</section>'
     + enduranceCard(now)
-    + '<section class="card"><h2>Estimated strength</h2>' + (rows.length ? '<table id="strength"><thead><tr><th>Lift</th><th class="n">Best recent set</th><th class="n">Est. max</th></tr></thead><tbody>'
-      + rows.map(r => '<tr data-ex="' + esc(r.ex) + '"><td>' + esc(r.name) + '<span class="sub">' + (r.times < 2 ? 'First time logged' : (r.change > 0 ? 'Up ' + r.change + ' lb' : r.change < 0 ? 'Down ' + -r.change + ' lb' : 'Same weight') + ' since your first time') + '</span></td><td class="n">' + esc(show(r.last, r.unit)) + ' × ' + r.lastReps + '</td><td class="n">' + r.est + ' lb</td></tr>').join('') + '</tbody></table>'
-      + '<p class="small" style="margin-top:8px">Estimated max is a calculation from your best set (the Epley formula). It is a yardstick for progress, not a lift to attempt. You do not need to test a true one-rep max: a hard set of three to five reps every six to eight weeks tells you the same thing with far less risk.</p>'
-      : '<p class="small" style="margin-top:6px">Your lifts show up here after your first session.</p>') + '</section>'
-    + '<section class="card"><h2>Work on these</h2><ol class="points big" id="insights">' + ins.slice(0, 4).map(i => '<li><strong>' + esc(i.title) + '.</strong> ' + esc(i.detail) + '<span class="do">' + esc(i.action) + '</span></li>').join('') + '</ol>'
-    + (ins.length ? '' : '<p style="margin-top:8px">Nothing stands out right now. Keep the rhythm going.</p>') + '</section>'
-    + coachNoteCard()
     + '</main></div>';
 }
 
@@ -512,7 +535,7 @@ async function syncNow(opts = {}) {
   syncState.busy = true; syncState.note = '';
   try {
     try { const act = await sync.getJSON('activity.json'); if (act.ok) setOutside(act.data); } catch (e) { /* the log sync below reports the connection */ }
-    try { const cn = await sync.getJSON('coach.json'); if (cn.ok) { coachNote = cn.data; storage.setItem('sequoia-coach', JSON.stringify(cn.data)); } } catch (e) { /* optional file */ }
+    try { const sn = await sync.getJSON('season.json'); if (sn.ok) setSeason(sn.data); } catch (e) { /* optional file */ }
     const before = st.history.map(h => h.id).join();
     const out = await syncLog(sync, st.history, { ...opts, deleted: st.deleted || [] });
     syncState.ok = out.ok; syncState.reason = out.reason;
@@ -762,15 +785,16 @@ document.addEventListener('input', ev => {
 });
 
 /* ---------- routing and start ---------- */
-const VIEWS = ['today', 'workout', 'library', 'coach', 'progress', 'settings'];
-const RENDER = { today: renderToday, workout: renderWorkout, library: renderLibrary, coach: renderCoach, progress: renderProgress, settings: renderSettings };
+const VIEWS = ['today', 'workout', 'library', 'season', 'progress', 'settings'];
+const RENDER = { today: renderToday, workout: renderWorkout, library: renderLibrary, season: renderSeason, progress: renderProgress, settings: renderSettings };
 function route() {
   let v = location.hash.replace('#', '');
+  if (v === 'coach') v = 'season';   // the tab's earlier name
   if (!VIEWS.includes(v)) v = 'today';
   if (v === 'workout' && !activeSession()) v = 'today';
   for (const name of VIEWS) $('view-' + name).hidden = name !== v;
   document.body.dataset.view = v;
-  for (const name of ['today', 'library', 'coach', 'progress']) $('tab-' + name).classList.toggle('on', name === v || (v === 'workout' && name === 'today'));
+  for (const name of ['today', 'library', 'season', 'progress']) $('tab-' + name).classList.toggle('on', name === v || (v === 'workout' && name === 'today'));
   RENDER[v]();
   window.scrollTo(0, 0);
 }
@@ -781,6 +805,7 @@ route();
 // The private preview carries a starter log; the public site has no such file and skips this.
 // Recent Strava activity, written into the private data by Claude. Absent on the public site.
 fetch('data/activity.json').then(r => (r.ok ? r.json() : null)).then(d => { if (setOutside(d) && $('view-workout').hidden) route(); }).catch(() => {});
+fetch('data/season.json').then(r => (r.ok ? r.json() : null)).then(d => { if (setSeason(d) && $('view-workout').hidden) route(); }).catch(() => {});
 fetch('data/seed.json').then(r => (r.ok ? r.json() : null)).then(seed => { if (Array.isArray(seed) && store.addSeed(seed)) { refreshTitles(); if ($('view-workout').hidden) route(); } }).catch(() => {});
 
 /* ---------- refresh: new data, and new versions of the app ---------- */

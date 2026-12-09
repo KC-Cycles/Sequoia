@@ -1,5 +1,6 @@
 """Browser run-through at phone size. Run: python3 tests/e2e.py http://localhost:8766
 Covers the plan's Review Focus 1, 2, 3 and 5 plus the main path: recommend, log, save, progress, backup."""
+import datetime
 import json
 import sys
 from playwright.sync_api import sync_playwright
@@ -44,18 +45,18 @@ with sync_playwright() as p:
     check('today explains what the session is for', len(pg.inner_text('#today-about')) > 40)
     art = lambda: pg.evaluate("getComputedStyle(document.querySelector('.scene')).backgroundImage")
     seen = {}
-    for v in ['today', 'library', 'coach', 'progress']:
+    for v in ['today', 'library', 'season', 'progress']:
         pg.click('.tabs a[href="#%s"]' % v)
         wait_js(pg, "document.body.dataset.view === '%s'" % v)
         seen[v] = art()
     pg.click('.tabs a[href="#today"]')
     wait_js(pg, "document.body.dataset.view === 'today'")
     check('every page has its own illustrated background', all(('art/%s.webp' % v) in seen[v] for v in seen) and len(set(seen.values())) == 4, seen)
-    check('the artwork files load', pg.evaluate("Promise.all(['today','workout','library','progress','coach'].map(n => fetch('art/' + n + '.webp').then(r => r.ok))).then(a => a.every(Boolean))"))
+    check('the artwork files load', pg.evaluate("Promise.all(['today','workout','library','progress','season'].map(n => fetch('art/' + n + '.webp').then(r => r.ok))).then(a => a.every(Boolean))"))
     check('today explains why', len(pg.inner_text('#today-why')) > 10)
     check('the muscle chart leads with a score and colour-codes legs, upper body and core', 'of 8' in pg.inner_text('#week-score') and pg.locator('#week-score .leafs i').count() == 8 and pg.locator('#week-muscles .mrow[data-region="legs"]').count() == 3 and pg.locator('#week-muscles .mrow[data-region="upper"]').count() == 4 and pg.locator('#week-muscles .mrow[data-region="core"]').count() == 1)
     check('today shows the week by muscle group and says how often to train each', pg.locator('#week-muscles .mrow').count() == 8 and 'twice a week' in pg.inner_text('#week-muscles').lower())
-    check('the tabs are Today, Library, Coach and Progress', [t.strip() for t in pg.locator('.tabs a').all_inner_texts()] == ['Today', 'Library', 'Coach', 'Progress'], pg.locator('.tabs a').all_inner_texts())
+    check('the tabs are Today, Library, Season and Progress', [t.strip() for t in pg.locator('.tabs a').all_inner_texts()] == ['Today', 'Library', 'Season', 'Progress'], pg.locator('.tabs a').all_inner_texts())
     check('the tab bar is lifted off the bottom edge of the screen', pg.evaluate("parseFloat(getComputedStyle(document.querySelector('.tabs')).paddingBottom)") >= 14)
     pg.click('#open-settings')
     wait_js(pg, "document.body.dataset.view === 'settings'")
@@ -64,11 +65,18 @@ with sync_playwright() as p:
     check('a thirty-minute version of today\'s session is one tap away', pg.get_attribute('#start-short', 'data-id') == 'squat-30', pg.locator('#start-short').count())
     t0 = pg.inner_text('#note-title'); pg.click('#note-next')
     check('another field note is one tap away', pg.inner_text('#note-title') != t0)
-    pg.click('.tabs a[href="#coach"]'); wait_js(pg, "document.body.dataset.view === 'coach'")
-    check('with nothing logged, the coach asks for a first session', 'first session' in pg.inner_text('#insights').lower() and pg.locator('#insights li').count() == 1)
+    pg.click('.tabs a[href="#season"]'); wait_js(pg, "document.body.dataset.view === 'season'")
+    check('with no season in the private data, the page asks for the race and draws nothing', 'race' in pg.inner_text('#season-empty').lower() and pg.locator('#season-map, .trail').count() == 0)
+    check('the season page no longer repeats the muscle chart or carries written advice', pg.locator('#muscles, #insights, #coach-note, #strength').count() == 0)
+    pg.evaluate("location.hash = 'coach'"); wait_js(pg, "document.body.dataset.view === 'season'")
+    check('the old address of the tab still opens it', pg.locator('#tab-season.on').count() == 1)
     pg.click('.tabs a[href="#today"]'); wait_js(pg, "document.body.dataset.view === 'today'")
     check('the field note leads with its finding in bold and sets the why apart', pg.locator('.note-card p.finding strong').count() == 1 and pg.locator('.note-card ul.points li strong').count() == 1)
     check('week strip has seven days', pg.locator('.week .day').count() == 7)
+    check('the key to the week strip sits directly under it, drawn with the same marks', pg.evaluate("document.querySelector('#where .week').nextElementSibling.id") == 'week-key' and pg.locator('#week-key .kd.lifted .dot').count() == 1 and pg.locator('#week-key .kd.moved .ring').count() == 1)
+    check('what the session trains is one sentence', pg.inner_text('#today-about').count('.') == 1, pg.inner_text('#today-about'))
+    check('the session details sit straight under its title', pg.evaluate("document.querySelector('#today-title').nextElementSibling.className") == 'meta')
+    check('the field note is drawn as a notebook page with its number', pg.locator('.note-card.notebook .nb-page').count() == 1 and 'no.' in pg.inner_text('.nb-no').lower())
     check('a field note is shown', len(pg.inner_text('#note-title')) > 3)
 
     # --- start it and log every set, one with a blank weight
@@ -106,10 +114,10 @@ with sync_playwright() as p:
 
     # --- progress: next target moved up, nothing prints NaN
     pg.goto(BASE + '/index.html#progress')
-    pg.wait_for_selector('#lifts tr[data-ex="squat"]')
+    pg.wait_for_selector('#lifts [data-ex="squat"]')
     check('your tree has one ring after one session', pg.locator('#tree svg.tree .grown').count() == 1, pg.locator('#tree svg.tree .grown').count())
-    check('progress shows the top squat weight', '70' in pg.inner_text('#lifts tr[data-ex="squat"] .last'))
-    check('next squat target starts where she finished', '70' in pg.inner_text('#lifts tr[data-ex="squat"] .next'))
+    check('progress shows the top squat weight', '70' in pg.inner_text('#lifts [data-ex="squat"] .last'))
+    check('next squat target starts where she finished', '70' in pg.inner_text('#lifts [data-ex="squat"] .next'))
     check('progress shows lifetime pounds', 'lb' in pg.inner_text('#lifetime'))
     pg.click('.tabs a[href="#library"]'); wait_js(pg, "document.body.dataset.view === 'library'")
     check('sessions you have done get a leaf', pg.locator('#view-library .did').count() >= 1)
@@ -119,13 +127,9 @@ with sync_playwright() as p:
     pg.click('.tabs a[href="#progress"]'); wait_js(pg, "document.body.dataset.view === 'progress'")
     import re as _re
     check('each lift in a session shows the pounds it added', bool(_re.search(r'[0-9,]+ lb$', (pg.locator('#sessions li').first.text_content() or '').strip())), pg.locator('#sessions li').first.text_content())
-    pg.click('.tabs a[href="#coach"]'); wait_js(pg, "document.body.dataset.view === 'coach'")
-    check('the coach page leads with the charts and numbers, and the written advice comes after', pg.evaluate("(() => { const order = ['#muscles', '#week-compare', '#strength', '#insights'].map(q => document.querySelector(q)); return order.every((el, i) => !i || (order[i - 1].compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING)); })()"))
-    check('the coach lists specific things to work on', pg.locator('#insights li').count() >= 2 and pg.locator('#insights li strong').count() >= 2, pg.inner_text('#insights'))
-    check('the coach compares this week with last', 'lb' in pg.inner_text('#week-compare') and 'sessions' in pg.inner_text('#week-compare').lower())
-    check('the coach shows sets for all eight muscle groups', pg.locator('#muscles .mrow').count() == 8)
-    check('the coach estimates strength per lift', pg.locator('#strength tr[data-ex]').count() >= 1 and 'squat' in pg.inner_text('#strength').lower())
-    pg.click('.tabs a[href="#progress"]'); wait_js(pg, "document.body.dataset.view === 'progress'")
+    check('progress compares this week with last', 'lb' in pg.inner_text('#week-compare') and 'sessions' in pg.inner_text('#week-compare').lower())
+    check('each lift shows its last weight, next target and estimated max together', pg.locator('#lifts .lift').count() >= 1 and all(pg.locator('#lifts [data-ex="squat"] .' + k).count() == 1 for k in ('last', 'next', 'est')) and pg.inner_text('#lifts [data-ex="squat"] .est').strip().endswith('lb'), pg.inner_text('#lifts')[:200])
+    check('no number in the lift list is cut off', pg.evaluate("[...document.querySelectorAll('#lifts .nums dd')].every(d => d.scrollWidth <= d.clientWidth + 1)"))
     body = pg.inner_text('body')
     check('no NaN, null or undefined on screen', not any(x in body for x in ['NaN', 'null', 'undefined']))
 
@@ -199,8 +203,8 @@ with sync_playwright() as p:
     pg.wait_for_selector('#sessions .sess')
     check('progress lists both sessions', pg.locator('#sessions .sess').count() == 2)
     check('your tree has two rings after two sessions', pg.locator('#tree svg.tree .grown').count() == 2)
-    pg.wait_for_selector('#lifts tr[data-ex="press"]')
-    check('press target holds after an unfinished session', pg.inner_text('#lifts tr[data-ex="press"] .next').strip().startswith(pg.inner_text('#lifts tr[data-ex="press"] .last').strip().split(' ')[0]))
+    pg.wait_for_selector('#lifts [data-ex="press"]')
+    check('press target holds after an unfinished session', pg.inner_text('#lifts [data-ex="press"] .next').strip().startswith(pg.inner_text('#lifts [data-ex="press"] .last').strip().split(' ')[0]))
 
     # --- backup round trip
     pg.goto(BASE + '/index.html#settings')
@@ -302,7 +306,7 @@ with sync_playwright() as p:
     p3.click('#place [data-place="home"]'); p3.reload(); p3.wait_for_selector('#place')
     check('the place is remembered after a reload', p3.get_attribute('#place [data-place="home"]', 'aria-pressed') == 'true')
     p3.click('.tabs a[href="#progress"]'); wait_js(p3, "document.body.dataset.view === 'progress'")
-    check('progress shows the home lift with a next target she owns', '12' in p3.inner_text('#lifts tr[data-ex="dbsquat"] .next'), p3.inner_text('#lifts'))
+    check('progress shows the home lift with a next target she owns', '12' in p3.inner_text('#lifts [data-ex="dbsquat"] .next'), p3.inner_text('#lifts'))
     body3 = p3.inner_text('body')
     check('no NaN, null or undefined on screen at home', not any(x in body3 for x in ['NaN', 'null', 'undefined']))
     ctx3.close()
@@ -324,10 +328,12 @@ with sync_playwright() as p:
     check('the reason names the ride', 'Ride' in p2.inner_text('#today-why'), p2.inner_text('#today-why'))
     check('outside activity shows in the week strip', p2.locator('.week .day .ring').count() >= 1)
     check('outside activity is listed', 'Ride' in p2.inner_text('#where'))
-    p2.click('.tabs a[href="#coach"]'); wait_js(p2, "document.body.dataset.view === 'coach'")
+    check('each listed activity starts with the mark its day carries', p2.locator('#where .recent li .mk .ring').count() >= 1)
+    check('the Strava time and the refresh button share one line', p2.locator('#where .asof #activity-asof').count() == 1 and p2.locator('#where .asof #refresh-now').count() == 1 and 'Strava as of' in p2.inner_text('#activity-asof'))
+    p2.click('.tabs a[href="#season"]'); wait_js(p2, "document.body.dataset.view === 'season'")
     check('cardio is drawn as one bar per sport', p2.locator('#cardio .mrow').count() == 3 and 'Rides' in p2.inner_text('#cardio'))
     e = p2.inner_text('#endurance')
-    check('the coach shows endurance numbers from Strava: zone 2, easy pace, bests and predictions', '120' in e and '150' in e and '9:00' in e and '25:00' in e and '52:07' in e and '1:55:00' in e, e)
+    check('the season page keeps the endurance numbers from Strava: zone 2, easy pace, bests and predictions', '120' in e and '150' in e and '9:00' in e and '25:00' in e and '52:07' in e and '1:55:00' in e, e)
     p2.click('.tabs a[href="#today"]'); wait_js(p2, "document.body.dataset.view === 'today'")
     check('a short activity from today is listed by name, not folded into a count', 'Walk \u00b7 0.5 mi' in p2.inner_text('#where .recent'), p2.inner_text('#where'))
 
@@ -343,8 +349,9 @@ with sync_playwright() as p:
             return route.fulfill(status=200, content_type='application/json', body=json.dumps({'private': gh['private']}))
         if path.endswith('/contents/activity.json'):
             return route.fulfill(status=200, content_type='application/json', body=json.dumps({'sha': 'a1', 'content': b64(acts)}))
-        if path.endswith('/contents/coach.json'):
-            return route.fulfill(status=200, content_type='application/json', body=json.dumps({'sha': 'c1', 'content': b64({'updated': '2026-11-23', 'headline': 'Strong start on legs', 'points': [{'lead': 'Legs', 'text': 'A solid base.'}], 'next': ['Pull day next']})}))
+        if path.endswith('/contents/season.json'):
+            day = lambda n: (datetime.date.today() + datetime.timedelta(days=n)).isoformat()
+            return route.fulfill(status=200, content_type='application/json', body=json.dumps({'sha': 's1', 'content': b64({'race': {'name': 'Test Lake 70.3', 'kind': 'Half Ironman', 'date': day(28)}, 'start': day(-196)})}))
         if path.endswith('/contents/log.json'):
             if req.method == 'PUT':
                 gh['log'] = json.loads(base64.b64decode(json.loads(req.post_data)['content']))
@@ -385,7 +392,6 @@ with sync_playwright() as p:
     p3.click('#refresh-now')
     wait_js(p3, "document.querySelector('#toast') && !document.querySelector('#toast').hidden && /up to date/i.test(document.querySelector('#toast').textContent)")
     check('the refresh button re-reads Strava from the private repository', reads() == n0 + 1, (n0, reads()))
-    check('the page says how to refresh', 'pull down' in p3.inner_text('#activity-asof').lower(), p3.inner_text('#activity-asof'))
     drag = """(dy) => { const t = y => new Touch({ identifier: 1, target: document.body, clientX: 200, clientY: y });
       const fire = (type, list) => document.dispatchEvent(new TouchEvent(type, { touches: list, targetTouches: list, changedTouches: [t(100 + dy)], bubbles: true }));
       window.scrollTo(0, 0); fire('touchstart', [t(100)]); fire('touchmove', [t(100 + dy / 2)]); fire('touchmove', [t(100 + dy)]);
@@ -409,8 +415,13 @@ with sync_playwright() as p:
     p3.evaluate("window.__mark = 2"); p3.wait_for_timeout(900)
     check('and it reloads only once', p3.evaluate("window.__mark") == 2)
     p3.wait_for_selector('#activity-asof')
-    p3.click('.tabs a[href="#coach"]'); wait_js(p3, "document.body.dataset.view === 'coach'")
-    check('a written review from the private repository shows on the coach page', 'Strong start on legs' in p3.inner_text('#coach-note') and 'Pull day next' in p3.inner_text('#coach-note'), p3.inner_text('#view-coach')[:200])
+    p3.click('.tabs a[href="#season"]'); wait_js(p3, "document.body.dataset.view === 'season'")
+    sm = p3.inner_text('#season-map')
+    check('the race from the private repository heads the season page with a countdown', 'Test Lake 70.3' in sm and p3.inner_text('#season-map .big strong').strip() == '4' and 'weeks to' in sm, sm[:160])
+    check('the season is drawn as a trail with a band per phase and a marker for today', p3.locator('#season-map .trail .band').count() == 4 and p3.locator('#season-map .trail .here').count() == 1 and p3.locator('#season-map .trail .here.start').count() == 0)
+    check('today falls in the peak, and that phase is the one picked out', 'in peak' in p3.inner_text('#season-here') and p3.get_attribute('#season-map .ph.on', 'data-phase') == 'peak', p3.inner_text('#season-here'))
+    check('the page says what lifting should look like in this phase', 'peak' in p3.inner_text('#season-lift').lower() and '1 session a week' in p3.inner_text('#season-lift .dose'), p3.inner_text('#season-lift')[:200])
+    check('the race stays in the private data: none of it is in the files the app is built from', p3.evaluate("Promise.all(['js/app.js','js/season.js','index.html'].map(f => fetch(f).then(r => r.text()))).then(t => !t.join('').includes('Test Lake'))"))
     p3.click('.tabs a[href="#today"]'); wait_js(p3, "document.body.dataset.view === 'today'")
     p3.click('#start-rec'); p3.wait_for_selector('.set-row button.check')
     p3.locator('.set-row button.check').first.click()

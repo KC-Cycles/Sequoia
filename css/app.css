@@ -57,7 +57,7 @@ body[data-view="today"]{--page:#1F3327}
 body[data-view="workout"]{--page:#14303B}
 body[data-view="library"]{--page:#4F1626}
 body[data-view="progress"]{--page:#27391F}
-body[data-view="coach"]{--page:#201A24}
+body[data-view="season"]{--page:#201A24}
 body[data-view="settings"]{--page:#223427}
 .scene{position:fixed;left:0;right:0;top:0;height:100vh;height:100lvh;z-index:-1;pointer-events:none;background:var(--page) center top/cover no-repeat}
 .scene::after{content:"";position:absolute;inset:0;background:linear-gradient(to bottom,color-mix(in srgb,var(--page) 24%,transparent) 0,color-mix(in srgb,var(--page) 4%,transparent) 12%,color-mix(in srgb,var(--page) 20%,transparent) 32%,color-mix(in srgb,var(--page) 52%,transparent) 60%,color-mix(in srgb,var(--page) 74%,transparent) 100%)}
@@ -65,7 +65,7 @@ body[data-view="today"] .scene{background-image:url(../art/today.webp)}
 body[data-view="workout"] .scene{background-image:url(../art/workout.webp)}
 body[data-view="library"] .scene{background-image:url(../art/library.webp)}
 body[data-view="progress"] .scene{background-image:url(../art/progress.webp)}
-body[data-view="coach"] .scene{background-image:url(../art/coach.webp)}
+body[data-view="season"] .scene{background-image:url(../art/season.webp)}
 body{margin:0;background:var(--page);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.5;padding-bottom:210px;-webkit-tap-highlight-color:transparent}
 button,input,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
@@ -363,3 +363,79 @@ details.how{margin-top:6px}
 #cancel-workout,#cancel-active{color:var(--link);border-color:var(--link)}
 #cancel-ask,#cancel-active-ask,.btns.del span{display:block;width:100%;font-weight:600}
 #cancel-ask[hidden],#cancel-active-ask[hidden],.btns.del span[hidden]{display:none}
+
+/* Today: the week strip, its key and the list sit together, so each line of text is next to the mark it explains. */
+.hero .meta{margin-top:6px}
+.hero .why{margin-top:8px}
+.key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;font-weight:600;color:var(--muted)}
+.key span{display:inline-flex;align-items:center;gap:6px}
+.kd{width:18px;height:18px;border-radius:6px;display:grid;place-items:center;border:1px solid var(--line)}
+.kd .dot,.kd .ring{width:7px;height:7px}
+.kd.lifted{background:linear-gradient(160deg,#F0A261,#C2643A);border-color:transparent}
+.kd.lifted .dot{background:#fff}
+.kd.moved{background:color-mix(in srgb,#49B3AC 18%,var(--surface));border-color:#49B3AC}
+.kd.moved .ring{border-color:#1E6470}
+.recent{margin-top:12px;padding-top:6px;border-top:1px solid var(--line)}
+.recent li{grid-template-columns:12px 58px 1fr;align-items:baseline}
+.recent .mk{align-self:center;display:grid;place-items:center}
+.recent .mk .dot{background:#D9763F}
+.recent .mk .ring{border-color:#2E9C96}
+.asof{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;padding-top:10px;border-top:1px solid var(--line)}
+.ghost.mini{padding:6px 14px;font-size:14px;white-space:nowrap}
+
+/* Field notes: a page from a pocket notebook. Kraft cover edge, a stitched binding, graph-ruled paper. */
+.notebook{--paper:#FBF5E3;--rule:rgba(46,110,126,.15);--kraft:#C9A56B;--kraft-ink:#3B2A12;padding:0;overflow:hidden;border:1px solid #D6C59C;background:var(--paper)}
+.nb-top{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 9px;background:var(--kraft);color:var(--kraft-ink);border-bottom:2px dashed color-mix(in srgb,var(--kraft-ink) 50%,transparent)}
+.nb-top .eyebrow{color:var(--kraft-ink)}
+.nb-no{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;opacity:.8}
+.nb-page{padding:14px 16px 18px;background-image:linear-gradient(var(--rule) 1px,transparent 1px),linear-gradient(90deg,var(--rule) 1px,transparent 1px);background-size:20px 20px;background-position:-1px 9px}
+.notebook h2{margin-top:0}
+.notebook .ghost{background:var(--paper)}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .notebook{--paper:#1B3944;--rule:rgba(243,235,220,.075);--kraft:#7A5C30;--kraft-ink:#FBF1DC;border-color:#3A5562}
+}
+:root[data-theme="dark"] .notebook{--paper:#1B3944;--rule:rgba(243,235,220,.075);--kraft:#7A5C30;--kraft-ink:#FBF1DC;border-color:#3A5562}
+
+/* Season: the climb to race day, one band of ground per phase. */
+.trail{display:block;width:100%;height:auto;margin-top:14px}
+.band-base{fill:#49B3AC;background:#49B3AC}
+.band-build{fill:#EBC15C;background:#EBC15C}
+.band-peak{fill:#F0A261;background:#F0A261}
+.band-taper{fill:#C2643A;background:#C2643A}
+.trail .ridge{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
+.trail .ground{stroke:var(--line);stroke-width:1.5}
+.trail .tick{stroke:var(--surface);stroke-width:1.5}
+.trail .lead{fill:none;stroke:var(--muted);stroke-width:2;stroke-dasharray:1 5;stroke-linecap:round}
+.trail .pole{stroke:var(--ink);stroke-width:2;stroke-linecap:round}
+.trail .cloth{fill:var(--accent)}
+.trail .here{fill:var(--accent);stroke:var(--surface);stroke-width:3}
+.here-note{margin-top:6px;font-weight:600}
+.phases{list-style:none;margin:12px 0 0;padding:0}
+.ph{display:grid;grid-template-columns:14px 1fr;gap:10px;padding:10px 8px;border-top:1px solid var(--line)}
+.ph .sw{width:14px;height:14px;border-radius:4px;margin-top:4px}
+.ph .small{display:block}
+.ph .small.when{display:inline}
+.ph .small.lifting{font-weight:600;color:var(--ink)}
+.ph.on{background:var(--soft);border-radius:12px;border-top-color:transparent}
+.ph.on + .ph{border-top-color:transparent}
+.dose{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:12px;padding:12px 14px;border-radius:14px;background:var(--soft)}
+.dose strong{display:block;font-family:var(--display);font-size:20px;line-height:1.2}
+.pips{display:flex;gap:6px}
+.pips i{width:16px;height:16px;border-radius:50%;border:2px solid var(--gold)}
+.pips i.on{background:var(--gold)}
+
+/* Progress: each lift gets its name on one line and its three numbers on the next, so nothing wraps on a phone. */
+.lift{padding:12px 0;border-top:1px solid var(--line)}
+.lift:first-child{border-top:0;padding-top:6px}
+.lift .ln{font-weight:600}
+.lift .sub{display:block;font-size:13px;color:var(--muted);font-weight:500}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 0}
+.nums div{background:var(--soft);border-radius:10px;padding:6px 10px}
+.nums dt{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);font-weight:700}
+.nums dd{margin:0;font-weight:700;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nums dd.next{color:var(--link)}
+/* On the dark theme the open ring needs a lighter line to show against the tile. */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]) .day.moved .ring,:root:not([data-theme="light"]) .kd.moved .ring{border-color:#7FD3CC}
+}
+:root[data-theme="dark"] .day.moved .ring,:root[data-theme="dark"] .kd.moved .ring{border-color:#7FD3CC}

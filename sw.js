@@ -1,10 +1,10 @@
 // Network first, so app updates arrive as soon as there is a connection.
 // The cache is the fallback for opening Sequoia in a gym with no signal.
-var CACHE = 'sequoia-shell-v10';
-var SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/engine.js', 'js/figures.js', 'js/store.js', 'js/art.js', 'js/sync.js', 'js/coach.js', 'js/boot.js', 'js/version.js',
+var CACHE = 'sequoia-shell-v11';
+var SHELL = ['./', 'index.html', 'css/app.css', 'js/app.js', 'js/engine.js', 'js/figures.js', 'js/store.js', 'js/art.js', 'js/sync.js', 'js/coach.js', 'js/season.js', 'js/boot.js', 'js/version.js',
   'js/data/exercises.js', 'js/data/sessions.js', 'js/data/figs.js', 'js/data/notes.js',
   'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png',
-  'art/today.webp', 'art/workout.webp', 'art/library.webp', 'art/progress.webp', 'art/coach.webp',
+  'art/today.webp', 'art/workout.webp', 'art/library.webp', 'art/progress.webp', 'art/season.webp',
   'fonts/figtree-latin-400-normal.woff2', 'fonts/figtree-latin-500-normal.woff2', 'fonts/figtree-latin-600-normal.woff2', 'fonts/figtree-latin-700-normal.woff2',
   'fonts/zilla-slab-latin-600-normal.woff2', 'fonts/zilla-slab-latin-700-normal.woff2'];
 

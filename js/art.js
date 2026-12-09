@@ -75,3 +75,32 @@ export function yourTree(sessions, tones = TONES) {
   const label = list.length + (list.length === 1 ? ' ring' : ' rings') + ', one for each session logged';
   return '<svg class="tree" viewBox="0 0 240 240" role="img" aria-label="Your tree: ' + label + '">' + ghosts + out + '<circle class="pith" cx="' + C + '" cy="' + C + '" r="3"/></svg>';
 }
+
+// The season as a trail that climbs to race day: one band of ground per phase, a flag on the summit,
+// and a marker where today falls. phases: [{ key, days }]; pos: 0 to 1 along the trail, or null before it starts.
+export function seasonTrail(phases, pos) {
+  const X0 = 36, X1 = 316, BASE = 132, W = X1 - X0;
+  const total = phases.reduce((n, p) => n + p.days, 0) || 1;
+  // Height of the trail: gentle through base, steeper toward the peak, with a little roll to it.
+  const y = u => 112 - 74 * (0.2 * u + 0.8 * u * u) + 2.5 * Math.sin(u * 11) * (1 - u);
+  const pt = u => f1(X0 + W * u) + ' ' + f1(y(u));
+  let bands = '', ticks = '', u0 = 0;
+  for (const p of phases) {
+    const u1 = Math.min(1, u0 + p.days / total), n = Math.max(2, Math.round((u1 - u0) * 60));
+    let d = 'M' + f1(X0 + W * u0) + ' ' + BASE;
+    for (let i = 0; i <= n; i++) d += ' L' + pt(u0 + (u1 - u0) * i / n);
+    bands += '<path class="band band-' + p.key + '" d="' + d + ' L' + f1(X0 + W * u1) + ' ' + BASE + 'Z"/>';
+    if (u0 > 0) ticks += '<path class="tick" d="M' + f1(X0 + W * u0) + ' ' + BASE + ' V' + f1(y(u0)) + '"/>';
+    u0 = u1;
+  }
+  let ridge = 'M' + pt(0);
+  for (let i = 1; i <= 60; i++) ridge += ' L' + pt(i / 60);
+  const fx = X1, fy = y(1);
+  const flag = '<g class="flag"><path class="pole" d="M' + fx + ' ' + f1(fy) + ' V' + f1(fy - 26) + '"/><path class="cloth" d="M' + fx + ' ' + f1(fy - 26) + ' l15 5 l-15 6Z"/></g>';
+  const lead = '<path class="lead" d="M2 ' + f1(y(0) + 5) + ' Q13 ' + f1(y(0) + 5) + ' ' + pt(0) + '"/>';
+  const here = pos === null || pos === undefined
+    ? '<circle class="here start" cx="10" cy="' + f1(y(0) + 4.4) + '" r="6"/>'
+    : '<circle class="here" cx="' + f1(X0 + W * Math.min(1, Math.max(0, pos))) + '" cy="' + f1(y(Math.min(1, Math.max(0, pos)))) + '" r="6"/>';
+  return '<svg class="trail" viewBox="0 0 340 140" role="img" aria-label="The season drawn as a climb to race day">' + bands + ticks
+    + '<path class="ground" d="M2 ' + BASE + ' H338"/>' + lead + '<path class="ridge" d="' + ridge + '"/>' + flag + here + '</svg>';
+}
