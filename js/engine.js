@@ -225,7 +225,7 @@ export function hardStreak(history, now, ext = []) {
 }
 
 function ago(hours) {
-  if (hours < 20) return Math.max(1, Math.round(hours)) + ' hours ago';
+  if (hours < 20) return Math.max(1, Math.round(hours)) + (Math.round(hours) <= 1 ? ' hour ago' : ' hours ago');
   const d = Math.round(hours / 24);
   return d <= 1 ? 'yesterday' : d + ' days ago';
 }

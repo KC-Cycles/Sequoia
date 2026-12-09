@@ -120,7 +120,7 @@ function whenText(ms) {
 function workedText(hours) {
   if (hours === Infinity) return 'Not trained yet';
   if (hours < 1) return 'Worked within the hour';
-  if (hours < 20) return 'Worked ' + Math.round(hours) + ' hours ago';
+  if (hours < 20) return 'Worked ' + Math.round(hours) + (Math.round(hours) === 1 ? ' hour ago' : ' hours ago');
   const d = Math.round(hours / 24);
   return 'Worked ' + (d <= 1 ? 'yesterday' : d + ' days ago');
 }
