@@ -86,7 +86,7 @@ export const SESSIONS = [
   },
   {
     id: 'trap-bar', group: 'hinge', lean: 'lower', strength: true, minutes: 45,
-    title: 'Heavy things, picked up',
+    title: 'Deadlift day, plus glutes',
     sub: 'Trap-bar deadlift, then glutes, hamstrings and single-leg balance.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 8, rest: 0, how: 'Get warm, then rehearse the hinge before you load it.', cheer: 'Warm and ready. Time to pick things up.',
@@ -129,7 +129,7 @@ export const SESSIONS = [
   },
   {
     id: 'press-arms', group: 'push', lean: 'upper', strength: true, minutes: 45,
-    title: 'Press on',
+    title: 'Press day, plus arms',
     sub: 'Single-arm overhead press, bench and push-ups, then arms and a carry.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 7, rest: 0, how: 'Get warm and loosen your upper back so your arms can go fully overhead.', cheer: 'Shoulders ready. Press on.',
@@ -151,7 +151,7 @@ export const SESSIONS = [
   },
   {
     id: 'whole-a', group: 'whole', lean: 'whole', strength: true, minutes: 47,
-    title: 'The whole tree',
+    title: 'Whole body, squat first',
     sub: 'A heavy squat, a push and a pull, a hinge, then shoulders and a carry.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 8, rest: 0, how: 'Get warm, open your hips and upper back, then rehearse the squat.', cheer: 'Warm from roots to branches.',
@@ -173,7 +173,7 @@ export const SESSIONS = [
   },
   {
     id: 'kettlebell', group: 'whole', lean: 'whole', strength: true, minutes: 45,
-    title: 'One bell, whole body',
+    title: 'Whole body with kettlebells',
     sub: 'Everything with kettlebells: squat, swing, row, lunge, press and carry.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 7, rest: 0, how: 'Get warm, rehearse the hinge, and loosen your shoulders with a light bell.', cheer: 'Warm. Grab your bell.',
@@ -213,7 +213,7 @@ export const SESSIONS = [
   },
   {
     id: 'express', group: 'short', lean: 'whole', strength: false, minutes: 25,
-    title: 'Twenty-five and out',
+    title: 'Quick whole body, 25 minutes',
     sub: 'One heavy lift, one push and pull superset, one carry. For the tight days.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 4, rest: 0, how: 'Three brisk minutes and a rehearsal of the hinge.', cheer: 'Warm enough. Go.',
@@ -230,7 +230,7 @@ export const SESSIONS = [
   }  ,
   {
     id: 'front-squat', group: 'squat', lean: 'lower', strength: true, minutes: 43,
-    title: 'Front and center',
+    title: 'Front squat day',
     sub: 'Front squat, split squats, hamstring curls and a plank.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 8, rest: 0, how: 'Get warm, open your hips, and practice holding the bar on the front of your shoulders.', cheer: 'Warm and ready. Elbows up.',
@@ -250,7 +250,7 @@ export const SESSIONS = [
   },
   {
     id: 'pause-squat', group: 'squat', lean: 'lower', strength: true, minutes: 45,
-    title: 'Pause for effect',
+    title: 'Pause squat day',
     sub: 'Squats with a two-second stop at the bottom, then glutes, balance and a carry.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 8, rest: 0, how: 'Get warm and rehearse the bottom position you are about to sit in.', cheer: 'Warm and ready.',
@@ -270,7 +270,7 @@ export const SESSIONS = [
   },
   {
     id: 'single-leg', group: 'squat', lean: 'lower', strength: true, minutes: 45,
-    title: 'One leg at a time',
+    title: 'Single-leg day',
     sub: 'Four single-leg moves that build the balance and hip control running asks for.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 8, rest: 0, how: 'Get warm and wake up your hips and ankles.', cheer: 'Warm and steady.',
@@ -290,7 +290,7 @@ export const SESSIONS = [
   },
   {
     id: 'rdl-thrust', group: 'hinge', lean: 'lower', strength: true, minutes: 43,
-    title: 'Hinge and squeeze',
+    title: 'Romanian deadlifts and hip thrusts',
     sub: 'Heavy Romanian deadlifts, hip thrusts, curls and swings.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 8, rest: 0, how: 'Get warm and rehearse pushing your hips back.', cheer: 'Hips warm. Time to hinge.',
@@ -310,7 +310,7 @@ export const SESSIONS = [
   },
   {
     id: 'kb-hinge', group: 'hinge', lean: 'lower', strength: true, minutes: 42,
-    title: 'Bell work',
+    title: 'Kettlebell hinge day',
     sub: 'A kettlebell hinge day: deadlifts, swings, single-leg work and carries.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 7, rest: 0, how: 'Get warm and rehearse the hinge with no weight.', cheer: 'Warm. Grab a bell.',
@@ -329,7 +329,7 @@ export const SESSIONS = [
   },
   {
     id: 'hamstring', group: 'hinge', lean: 'lower', strength: true, minutes: 44,
-    title: 'Back of the legs',
+    title: 'Hamstring and glute day',
     sub: 'A shorter deadlift block, then hamstrings and glutes from three angles.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 8, rest: 0, how: 'Get warm, then rehearse the hinge before you load it.', cheer: 'Warm and ready.',
@@ -370,7 +370,7 @@ export const SESSIONS = [
   },
   {
     id: 'swim-shoulders', group: 'pull', lean: 'upper', strength: true, minutes: 45,
-    title: 'Swim shoulders',
+    title: 'Pull day for swim shoulders',
     sub: 'Chin-up practice and cable work for the muscles that pull you through the water.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 8, rest: 0, how: 'Get warm and loosen your upper back.', cheer: 'Shoulders ready.',
@@ -413,7 +413,7 @@ export const SESSIONS = [
   },
   {
     id: 'push-pull', group: 'push', lean: 'upper', strength: true, minutes: 48,
-    title: 'Push, pull, repeat',
+    title: 'Push and pull supersets',
     sub: 'Four supersets that pair a push with a pull, so one rests while the other works.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 7, rest: 0, how: 'Get warm and loosen your shoulders.', cheer: 'Warm and ready.',
@@ -437,7 +437,7 @@ export const SESSIONS = [
   },
   {
     id: 'whole-b', group: 'whole', lean: 'whole', strength: true, minutes: 46,
-    title: 'Roots to branches',
+    title: 'Whole body, deadlift first',
     sub: 'A deadlift, a press and a row, single-leg work, then a carry and core.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 8, rest: 0, how: 'Get warm, then rehearse the hinge before you load it.', cheer: 'Warm from the ground up.',
@@ -498,7 +498,7 @@ export const SESSIONS = [
   },
   {
     id: 'reset', group: 'short', lean: 'whole', strength: false, recovery: true, minutes: 25,
-    title: 'Reset',
+    title: 'Recovery: mobility and core',
     sub: 'Mobility, shoulders and core with almost no load. For the days after a hard ride or run.',
     blocks: [
       { tag: 'W', name: 'Loosen up', kind: 'Check off as you go', min: 5, rest: 0, how: 'Three easy minutes, then open your hips and upper back.', cheer: 'Loose. Now the gentle work.',
@@ -685,7 +685,7 @@ export const SESSIONS = [
   },
   {
     id: 'run-steady', group: 'run', lean: 'lower', strength: false, cardio: true, minutes: 40,
-    title: 'Steady middle',
+    title: 'Steady run, 3 by 5 minutes',
     sub: '40 minutes in all: easy running around three five-minute blocks at a comfortably hard effort.',
     blocks: [
       { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 13, rest: 0, how: 'Walk, then ten easy minutes of running before anything faster.', cheer: 'Properly warm.',

@@ -246,3 +246,13 @@ test('home safety copy: the band row keeps the band on the feet, and push-ups ne
   const push = HOME.find(s => s.kind === 'push');
   assert.match(JSON.stringify(push), /against a wall/);
 });
+
+test('session names say plainly what the session is, and no two share a name', () => {
+  const titles = SESSIONS.map(s => s.title);
+  assert.equal(new Set(titles).size, titles.length);
+  for (const riddle of ['Heavy things, picked up', 'Press on', 'The whole tree', 'One bell, whole body', 'Twenty-five and out', 'Front and center', 'Pause for effect', 'One leg at a time', 'Hinge and squeeze', 'Bell work', 'Back of the legs', 'Roots to branches', 'Push, pull, repeat', 'Swim shoulders', 'Reset', 'Steady middle']) assert.ok(!titles.includes(riddle), riddle);
+  const name = id => SESSIONS.find(s => s.id === id).title;
+  assert.equal(name('trap-bar'), 'Deadlift day, plus glutes');
+  assert.equal(name('press-arms'), 'Press day, plus arms');
+  assert.equal(name('legs-arms'), 'Squat day, plus arms');
+});

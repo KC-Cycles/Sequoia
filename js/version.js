@@ -1,3 +1,3 @@
 // Stamped with a fingerprint of the app's files when the public copy is built (tools/export-public.sh).
 // The running app compares it with the published one and reloads itself when they differ.
-export const VERSION = 'b70009413b13';
+export const VERSION = 'ae9f2502a5c7';
