@@ -63,6 +63,7 @@ with sync_playwright() as p:
     wait_js(pg, "document.body.dataset.view === 'settings'")
     check('settings opens from the leaf in the corner', pg.locator('#sync').count() == 1 and pg.get_attribute('#open-settings', 'aria-label') == 'Settings')
     pg.click('.tabs a[href="#today"]'); wait_js(pg, "document.body.dataset.view === 'today'")
+    check('the first box says it is the next lift, above the session\'s name', pg.inner_text('.hero .eyebrow').strip().lower() == 'your next lift' and pg.inner_text('#today-title').strip() != '', pg.inner_text('.hero .eyebrow'))
     check('the first box has one way forward: Start session', pg.locator('.hero button, .hero a').count() == 1 and pg.locator('.hero #start-rec').count() == 1 and pg.locator('#start-short').count() == 0, pg.locator('.hero .btns').inner_text())
     check('the first box draws each lift of the session as a figure', pg.locator('#today-lifts figure').count() >= 4 and pg.locator('#today-lifts figure svg.fig').count() == pg.locator('#today-lifts figure').count() and all(t.strip() for t in pg.locator('#today-lifts figcaption').all_inner_texts()), pg.locator('#today-lifts figure').count())
     tags = [t.strip() for t in pg.locator('.hero .pills span').all_inner_texts()]

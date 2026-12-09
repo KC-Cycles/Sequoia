@@ -199,7 +199,7 @@ function renderToday() {
     // The session's lifts as small figures. A session with nothing to draw shows no strip.
     const lifts = libItems(s).map(i => { const ex = EXERCISES[i.ex] || {}; return { name: ex.name || i.ex, svg: figureSVG(ex.fig || i.ex, { animate: false, label: ex.name }) }; }).filter(l => l.svg);
     const strip = lifts.length ? '<div class="lifts" id="today-lifts" role="group" aria-label="The lifts in this session">' + lifts.map(l => '<figure>' + l.svg + '<figcaption>' + esc(l.name) + '</figcaption></figure>').join('') + '</div>' : '';
-    hero = '<section class="hero rich ' + tone(s) + '">' + TOPO + '<div class="eyebrow">Do this next</div><h1 id="today-title">' + esc(s.title) + '</h1>'
+    hero = '<section class="hero rich ' + tone(s) + '">' + TOPO + '<div class="eyebrow">' + (typeOf(s) === 'lift' ? 'Your next lift' : 'Your next session') + '</div><h1 id="today-title">' + esc(s.title) + '</h1>'
       + '<div class="pills"><span>' + s.minutes + ' min</span></div>'
       + '<p class="why" id="today-why">' + esc(rec.why) + '</p>' + strip + about(s)
       + (nx ? '<p class="about" id="next-up"><strong>Next heavy session:</strong> ' + esc(nx.title) + ', from ' + esc(whenText(rec.next.readyAt)) + '.</p>' : '')
