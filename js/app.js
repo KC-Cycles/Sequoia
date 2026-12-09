@@ -351,11 +351,11 @@ function saveSession() {
 /* ---------- Library ---------- */
 let libMax = 0, libType = 'all';
 const typeOf = s => (['run', 'swim', 'bike', 'mobility'].includes(s.group) ? s.group : 'lift');
-const fits = s => (libType === 'all' || typeOf(s) === libType) && (libMax === 0 || (libMax === 30 ? s.minutes <= 30 : s.minutes > 30));
+const fits = s => (libType === 'all' || typeOf(s) === libType) && (libMax === 0 || (libMax === 45 ? s.minutes > 30 : s.minutes <= libMax));
 function renderLibrary() {
   const busy = st.active && st.active.start ? st.active.sessionId : null;
   let html = '<div class="chips" id="lib-type" role="group" aria-label="Kind of session">' + [['all', 'All'], ['lift', 'Lift'], ['run', 'Run'], ['swim', 'Swim'], ['bike', 'Bike'], ['mobility', 'Mobility']].map(f => '<button type="button" data-type="' + f[0] + '" aria-pressed="' + (libType === f[0]) + '"' + (libType === f[0] ? ' class="on"' : '') + '>' + f[1] + '</button>').join('') + '</div>'
-    + '<div class="chips small" id="lib-filter" role="group" aria-label="Session length">' + [[0, 'Any length'], [30, '30 min or less'], [45, 'Over 30 min']].map(f => '<button type="button" data-max="' + f[0] + '" aria-pressed="' + (libMax === f[0]) + '"' + (libMax === f[0] ? ' class="on"' : '') + '>' + f[1] + '</button>').join('') + '</div>'
+    + '<div class="chips small" id="lib-filter" role="group" aria-label="Session length">' + [[0, 'Any'], [20, 'Up to 20 min'], [30, 'Up to 30 min'], [45, 'Over 30 min']].map(f => '<button type="button" data-max="' + f[0] + '" aria-pressed="' + (libMax === f[0]) + '"' + (libMax === f[0] ? ' class="on"' : '') + '>' + f[1] + '</button>').join('') + '</div>'
     + '<details class="card fold" id="guide"><summary>About this library</summary>'
     + '<p style="margin-top:8px">You do not need to plan a rotation. <strong>Open Today and it picks for you</strong>, from what you have logged and what Strava shows.</p>'
     + '<ul class="points">'

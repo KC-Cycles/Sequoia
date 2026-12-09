@@ -8,9 +8,9 @@ const MUSCLES = ['quads', 'glutes', 'hams', 'back', 'chest', 'shoulders', 'arms'
 const PER = [undefined, 'side', 'sec', 'steps', 'sec / side', 'steps / side', 'each letter'];
 const libraryItems = SESSIONS.flatMap(s => s.blocks.flatMap(b => b.items.filter(i => i.ex).map(i => ({ s: s.id, ...i }))));
 
-test('there are 55 sessions with unique ids and a known group', () => {
-  assert.equal(SESSIONS.length, 55);
-  assert.equal(new Set(SESSIONS.map(s => s.id)).size, 55);
+test('there are 60 sessions with unique ids and a known group', () => {
+  assert.equal(SESSIONS.length, 60);
+  assert.equal(new Set(SESSIONS.map(s => s.id)).size, 60);
   for (const s of SESSIONS) {
     assert.ok(GROUPS[s.group], s.id + ' group');
     assert.ok(['lower', 'upper', 'whole'].includes(s.lean), s.id + ' lean');
@@ -53,6 +53,7 @@ test('sessions run 42 to 50 minutes, and the two short ones run 25', () => {
   for (const s of SESSIONS) {
     if (s.group === 'short') assert.equal(s.minutes, 25, s.id);
     else if (s.group === 'pair' || s.group === 'thirty') assert.equal(s.minutes, 30, s.id);
+    else if (s.group === 'twenty') assert.equal(s.minutes, 20, s.id);
     else if (s.group === 'home') assert.equal(s.minutes, 35, s.id);
     else if (s.group === 'mobility') assert.ok(s.minutes >= 15 && s.minutes <= 25, s.id);
     else if (s.cardio) assert.ok(s.minutes >= 15 && s.minutes <= 90, s.id + ' ' + s.minutes);
@@ -62,7 +63,7 @@ test('sessions run 42 to 50 minutes, and the two short ones run 25', () => {
 });
 
 test('the library matches the design: 4 squat, 4 hinge, 3 pull, 3 push, 4 whole, 2 tone, 2 short', () => {
-  const want = { squat: 4, hinge: 4, pull: 3, push: 3, whole: 4, tone: 2, short: 2, pair: 3, thirty: 4, home: 5, run: 5, swim: 8, bike: 5, mobility: 3 };
+  const want = { squat: 4, hinge: 4, pull: 3, push: 3, whole: 4, tone: 2, short: 2, pair: 3, thirty: 4, twenty: 5, home: 5, run: 5, swim: 8, bike: 5, mobility: 3 };
   for (const [g, n] of Object.entries(want)) assert.equal(SESSIONS.filter(s => s.group === g).length, n, g);
 });
 
@@ -131,6 +132,17 @@ test('thirty-minute sessions cover squat, hinge, pull and push, and never lead t
   const t = SESSIONS.filter(s => s.group === 'thirty');
   assert.deepEqual(t.map(s => s.kind).sort(), ['hinge', 'pull', 'push', 'squat']);
   for (const s of t) { assert.equal(s.strength, false); assert.equal(s.lean, s.kind === 'squat' || s.kind === 'hinge' ? 'lower' : 'upper'); }
+});
+
+test('twenty-minute sessions cover squat, hinge, pull, push and whole body, and never lead the default rotation', () => {
+  const t = SESSIONS.filter(s => s.group === 'twenty');
+  assert.deepEqual(t.map(s => s.kind).sort(), ['hinge', 'pull', 'push', 'squat', 'whole']);
+  for (const s of t) {
+    assert.equal(s.strength, false);
+    assert.equal(s.lean, s.kind === 'whole' ? 'whole' : s.kind === 'squat' || s.kind === 'hinge' ? 'lower' : 'upper');
+    assert.ok(s.blocks.length <= 3, s.id + ' has ' + s.blocks.length + ' blocks');
+    assert.ok(s.blocks.flatMap(b => b.items.filter(i => i.ex)).length <= 4, s.id + ' lifts');
+  }
 });
 
 test('runs and swims are guided sessions: no lifts, unique step ids, and timers that ping partway', () => {

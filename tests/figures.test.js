@@ -75,3 +75,40 @@ test('each new home exercise has a figure whose two positions differ', () => {
     assert.notDeepEqual(frame(FIGS[id], 0), frame(FIGS[id], 1), id);
   }
 });
+
+// Joint angles measured from the drawn positions, at every point of the movement.
+// 0 is up and 90 is forward, so a knee that bends the normal way gives a positive angle.
+const heading = (a, b) => (Math.atan2(b[0] - a[0], -(b[1] - a[1])) * 180 / Math.PI + 360) % 360;
+const signed = d => { d = ((d % 360) + 360) % 360; return d > 180 ? d - 360 : d; };
+const FINE = Array.from({ length: 33 }, (_, i) => i / 32);
+
+test('no knee bends backwards or folds further than a knee can', () => {
+  for (const id of Object.keys(FIGS)) for (const t of FINE) {
+    const j = frame(FIGS[id], t);
+    for (const [kn, ft, which] of [[j.knF, j.ftF, 'front'], [j.knB, j.ftB, 'back']]) {
+      if (!kn) continue;
+      const bend = signed(heading(kn, ft) - heading(j.hip, kn));
+      assert.ok(bend >= -12 && bend <= 152, id + ' ' + which + ' knee at t=' + t.toFixed(2) + ': ' + bend.toFixed(0));
+    }
+  }
+});
+
+test('no elbow folds flat against the upper arm or passes through it', () => {
+  for (const id of Object.keys(FIGS)) for (const t of FINE) {
+    const j = frame(FIGS[id], t);
+    for (const [el, ha, which] of [[j.elF, j.haF, 'front'], [j.elB, j.haB, 'back']]) {
+      if (!el) continue;
+      const bend = Math.abs(signed(heading(j.sh, el) - heading(el, ha)));
+      assert.ok(bend <= 152, id + ' ' + which + ' elbow at t=' + t.toFixed(2) + ': ' + bend.toFixed(0));
+    }
+  }
+});
+
+test('a lying leg curl brings the heel up toward the hips, not down through the bench', () => {
+  for (const t of FINE) { const j = frame(FIGS.curl, t); assert.ok(j.ftF[1] <= j.knF[1] + 0.5, 'foot below the knee at t=' + t.toFixed(2)); }
+});
+
+test('at the top of a pull-up the shoulders stay below the bar', () => {
+  const j = frame(FIGS.pullup, 1);
+  assert.ok(j.sh[1] - 17 >= 6, 'shoulder ' + j.sh[1]);
+});

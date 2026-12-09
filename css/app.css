@@ -81,7 +81,7 @@ p{margin:0}
 .eyebrow{font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--link)}
 .lede{color:var(--muted);max-width:44ch;margin-top:8px}
 .small{font-size:14px;color:var(--muted)}
-header.top{min-height:228px;display:flex;flex-direction:column;justify-content:flex-end;margin:0 -16px;padding:20px 16px 8px;color:var(--on-page);text-shadow:0 1px 2px rgba(0,0,0,.8),0 0 12px rgba(0,0,0,.55);background:radial-gradient(130% 80% at 22% 80%,color-mix(in srgb,var(--page) 66%,transparent) 0,color-mix(in srgb,var(--page) 34%,transparent) 42%,transparent 74%)}
+header.top{min-height:196px;display:flex;flex-direction:column;justify-content:flex-end;margin:0 -16px;padding:20px 16px 8px;color:var(--on-page);text-shadow:0 1px 2px rgba(0,0,0,.8),0 0 12px rgba(0,0,0,.55);background:radial-gradient(130% 80% at 22% 80%,color-mix(in srgb,var(--page) 66%,transparent) 0,color-mix(in srgb,var(--page) 34%,transparent) 42%,transparent 74%)}
 body[data-view="workout"] header.top{min-height:150px}
 header.top .eyebrow{color:#FFD3A6}
 header.top .lede,header.top .small{color:var(--on-page);font-weight:500}
@@ -272,7 +272,7 @@ html,body{overscroll-behavior-y:contain}
 .leaf{position:absolute;top:calc(env(safe-area-inset-top,0px) + 12px);right:14px;z-index:6;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;color:var(--on-page);background:color-mix(in srgb,var(--page) 55%,transparent);border:1px solid rgba(255,255,255,.35);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .leaf svg{width:22px;height:22px}
 body[data-view="workout"] .leaf,body[data-view="settings"] .leaf{display:none}
-body[data-view="library"] header.top{min-height:300px;justify-content:flex-start;padding-top:62px;background:radial-gradient(120% 55% at 20% 24%,color-mix(in srgb,var(--page) 62%,transparent) 0,color-mix(in srgb,var(--page) 30%,transparent) 45%,transparent 76%)}
+body[data-view="library"] header.top{min-height:176px;justify-content:flex-start;padding-top:50px;background:radial-gradient(120% 55% at 20% 24%,color-mix(in srgb,var(--page) 62%,transparent) 0,color-mix(in srgb,var(--page) 30%,transparent) 45%,transparent 76%)}
 /* The library picture is fitted to the screen's width so the whole trunk shows, and fades out before it ends. */
 body[data-view="library"] .scene{background-size:100% auto;-webkit-mask-image:linear-gradient(to bottom,#000 58%,transparent 80%);mask-image:linear-gradient(to bottom,#000 58%,transparent 80%)}
 body[data-view="library"] .scene::after{background:linear-gradient(to bottom,color-mix(in srgb,var(--page) 10%,transparent) 0,color-mix(in srgb,var(--page) 0%,transparent) 30%,color-mix(in srgb,var(--page) 45%,transparent) 62%,color-mix(in srgb,var(--page) 74%,transparent) 100%)}
@@ -451,3 +451,15 @@ details.how{margin-top:6px}
 .lifts figure{flex:0 0 78px;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:4px 4px 6px;text-align:center}
 .lifts figcaption{font-size:11px;font-weight:700;line-height:1.15;color:var(--muted);min-height:38px;display:grid;place-items:center;overflow-wrap:anywhere}
 .solid.go{width:100%;display:flex;justify-content:center;align-items:center;gap:10px;font-size:18px;padding:14px 20px;box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 60%,#000)}
+
+/* Library: the guide card is tinted glass, so the picture shows through it. Open, it darkens enough to read. */
+#guide{background:color-mix(in srgb,var(--page) 34%,transparent);border-color:rgba(255,255,255,.34);color:var(--on-page);-webkit-backdrop-filter:blur(5px);backdrop-filter:blur(5px);transition:background .2s}
+#guide[open]{background:color-mix(in srgb,var(--page) 82%,transparent)}
+#guide>summary{color:var(--on-page)}
+#guide summary::before{background:rgba(255,255,255,.2);color:var(--on-page)}
+#guide details>summary{color:#FFD3A6}
+#guide .points li::marker{color:#FFD3A6}
+#guide .points strong,#guide strong{color:#FFE2C2}
+/* Four length filters on one line. */
+#lib-filter{gap:6px}
+#lib-filter button{padding:6px 10px;white-space:nowrap}

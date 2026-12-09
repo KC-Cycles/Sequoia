@@ -26,6 +26,9 @@ export const GROUPS = {
   thirty: { label: 'Thirty-minute strength', short: '30 min', tone: 'whole',
     about: 'A main lift and two quick supersets in half an hour. Each one is the short version of a squat, hinge, pull or push day and counts as that day in your rotation.',
     when: 'You want real strength work and only have thirty minutes.' },
+  twenty: { label: 'Twenty-minute strength', short: '20 min', tone: 'whole',
+    about: 'One main lift and one quick superset in twenty minutes. Each one is the shortest version of a squat, hinge, pull, push or whole-body day and counts as that day in your rotation.',
+    when: 'You only have twenty minutes. A short session still tells the muscle to keep what it has.' },
   home: { label: 'At home', short: 'Home', tone: 'whole',
     about: 'Sessions for the kit at home: pairs of dumbbells, long resistance bands, a yoga block and a walking pad. Each one is a squat, hinge, pull, push or whole-body day, and counts as that day in your rotation.',
     when: 'You are training at home. Set the switch on Today to Home and the coach picks from these.' },
@@ -642,6 +645,80 @@ export const SESSIONS = [
           { ex: 'plank', lab: 'C2', sets: 3, reps: 30, per: 'sec', note: 'Glutes tight.' }] }
     ]
   }  ,
+  {
+    id: 'squat-20', group: 'twenty', kind: 'squat', lean: 'lower', strength: false, minutes: 20,
+    title: 'Squat day in twenty',
+    sub: 'Back squat, then split squats and leg curls. In and out.',
+    blocks: [
+      { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 3, rest: 0, how: 'Two brisk minutes, then rehearse the squat.', cheer: 'Warm enough. To the bar.',
+        items: [walk('2:00', 120), bwsquat] },
+      { tag: 'A', name: 'Back squat', kind: 'Main lift · rest 75 sec', min: 9, rest: 75, how: 'Three sets of six. Make the first set your last warm-up if you need it.', cheer: 'The main lift is done.',
+        items: [{ ex: 'squat', lab: 'A', sets: 3, reps: 6, start: 65, note: 'Three seconds down, drive up.' }] },
+      { tag: 'B', name: 'Split squat and leg curl', kind: 'Superset · 2 rounds · rest 45 sec', min: 8, rest: 45, how: 'Do B1 on both legs, go straight to B2, then rest 45 seconds.', cheer: 'Twenty minutes, a real squat day.',
+        items: [{ ex: 'bulgarian', lab: 'B1', sets: 2, reps: 8, per: 'side', start: 10, note: 'Back foot on the bench, torso tall.' },
+          { ex: 'curl', lab: 'B2', sets: 2, reps: 12, start: 50, note: 'Slow on the way back.' }] }
+    ]
+  },
+  {
+    id: 'hinge-20', group: 'twenty', kind: 'hinge', lean: 'lower', strength: false, minutes: 20,
+    title: 'Hinge day in twenty',
+    sub: 'Trap-bar deadlift, then hip thrusts and swings.',
+    blocks: [
+      { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 3, rest: 0, how: 'Two brisk minutes, then rehearse the hinge.', cheer: 'Hips are awake.',
+        items: [walk('2:00', 120), hinge] },
+      { tag: 'A', name: 'Trap-bar deadlift', kind: 'Main lift · rest 75 sec', min: 9, rest: 75, how: 'Three sets of five. Reset before every rep.', cheer: 'The heavy part is done.',
+        items: [{ ex: 'trapdl', lab: 'A', sets: 3, reps: 5, start: 85, note: 'Push the floor away.' }] },
+      { tag: 'B', name: 'Hip thrust and swing', kind: 'Superset · 2 rounds · rest 45 sec', min: 8, rest: 45, how: 'Do B1, go straight to B2, then rest 45 seconds.', cheer: 'Twenty minutes, a real hinge day.',
+        items: [{ ex: 'hipthrust', lab: 'B1', sets: 2, reps: 10, start: 30, note: 'Squeeze for one second at the top.' },
+          { ex: 'swing', lab: 'B2', sets: 2, reps: 12, start: 25, note: 'Snap the hips. The arms only guide.' }] }
+    ]
+  },
+  {
+    id: 'pull-20', group: 'twenty', kind: 'pull', lean: 'upper', strength: false, minutes: 20,
+    title: 'Pull day in twenty',
+    sub: 'Rows two ways, then cable rows and face pulls.',
+    blocks: [
+      { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 3, rest: 0, how: 'Open your upper back, then hang.', cheer: 'Shoulder blades are moving.',
+        items: [openbook,
+          { id: 'hang', name: 'Dead hang', rx: '2 x 15 sec', sets: 2, timer: 15, note: 'Hang from the pull-up bar with long arms and relaxed legs.' }] },
+      { tag: 'A', name: 'Dumbbell row and ring row', kind: 'Superset · 3 rounds · rest 60 sec', min: 10, rest: 60, how: 'Do A1 on both arms, go straight to A2, then rest 60 seconds.', cheer: 'The heavy pulling is done.',
+        items: [{ ex: 'row', lab: 'A1', sets: 3, reps: 8, per: 'side', start: 20, note: 'Pause at the top.' },
+          { ex: 'ringrow', lab: 'A2', sets: 3, reps: 8, note: 'Chest to the rings.' }] },
+      { tag: 'B', name: 'Cable row and face pull', kind: 'Superset · 2 rounds · rest 45 sec', min: 7, rest: 45, how: 'Do B1, go straight to B2 on the same machine, then rest 45 seconds.', cheer: 'Twenty minutes, a real pull day.',
+        items: [{ ex: 'cablerow', lab: 'B1', sets: 2, reps: 12, start: 30, note: 'Squeeze your shoulder blades for one second.' },
+          { ex: 'facepull', lab: 'B2', sets: 2, reps: 15, start: 15, note: 'Elbows high.' }] }
+    ]
+  },
+  {
+    id: 'push-20', group: 'twenty', kind: 'push', lean: 'upper', strength: false, minutes: 20,
+    title: 'Push day in twenty',
+    sub: 'Dumbbell bench, then overhead press and triceps.',
+    blocks: [
+      { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 3, rest: 0, how: 'Open your upper back and warm your elbows.', cheer: 'Shoulders are ready.',
+        items: [openbook,
+          { id: 'easypush', name: 'Easy incline push-ups', rx: '8', sets: 1, note: 'Hands on a tall box. Smooth reps to warm your elbows and shoulders.' }] },
+      { tag: 'A', name: 'Dumbbell bench press', kind: 'Main lift · rest 75 sec', min: 9, rest: 75, how: 'Three sets of eight.', cheer: 'The main lift is done.',
+        items: [{ ex: 'bench', lab: 'A', sets: 3, reps: 8, start: 15, note: 'Two to three seconds down.' }] },
+      { tag: 'B', name: 'Overhead press and triceps', kind: 'Superset · 2 rounds · rest 45 sec', min: 8, rest: 45, how: 'Do B1 on both arms, go straight to B2, then rest 45 seconds.', cheer: 'Twenty minutes, a real push day.',
+        items: [{ ex: 'press', lab: 'B1', sets: 2, reps: 8, per: 'side', start: 10, note: 'Tall, still torso.' },
+          { ex: 'pushdown', lab: 'B2', sets: 2, reps: 12, start: 20, note: 'Elbows pinned to your sides.' }] }
+    ]
+  },
+  {
+    id: 'whole-20', group: 'twenty', kind: 'whole', lean: 'whole', strength: false, minutes: 20,
+    title: 'Whole body in twenty',
+    sub: 'Goblet squats and rows, then push-ups and swings.',
+    blocks: [
+      { tag: 'W', name: 'Warm-up', kind: 'Check off as you go', min: 3, rest: 0, how: 'Two brisk minutes, then rehearse the squat.', cheer: 'Warm enough. Pick up the bell.',
+        items: [walk('2:00', 120), bwsquat] },
+      { tag: 'A', name: 'Goblet squat and dumbbell row', kind: 'Superset · 3 rounds · rest 60 sec', min: 10, rest: 60, how: 'Do A1, then A2 on both arms, then rest 60 seconds.', cheer: 'Legs and back, done.',
+        items: [{ ex: 'goblet', lab: 'A1', sets: 3, reps: 8, start: 25, note: 'Three seconds down, strong drive up.' },
+          { ex: 'row', lab: 'A2', sets: 3, reps: 8, per: 'side', start: 20, note: 'Pause at the top.' }] },
+      { tag: 'B', name: 'Push-up and swing', kind: 'Superset · 2 rounds · rest 45 sec', min: 7, rest: 45, how: 'Do B1, go straight to B2, then rest 45 seconds.', cheer: 'Twenty minutes, every major muscle.',
+        items: [{ ex: 'pushup', lab: 'B1', sets: 2, reps: 8, note: 'Body in one line.' },
+          { ex: 'swing', lab: 'B2', sets: 2, reps: 12, start: 25, note: 'Snap the hips. The arms only guide.' }] }
+    ]
+  },
   {
     id: 'run-easy', group: 'run', lean: 'lower', strength: false, cardio: true, minutes: 30,
     title: 'Easy run, zone 2',
