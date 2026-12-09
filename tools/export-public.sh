@@ -11,7 +11,7 @@ if [ -d "$out/.git" ]; then git -C "$out" rm -rq --ignore-unmatch . ; fi
 if [ -n "$(ls -A "$out" | grep -v '^\.git$' || true)" ]; then echo "target is not empty: $out" >&2; exit 1; fi
 cd "$here"
 tar --exclude='__pycache__' -cf - index.html manifest.webmanifest sw.js package.json css js icons art fonts tests \
-  tools/run-e2e.sh tools/icon.py tools/export-public.sh | tar -xf - -C "$out"
+  tools/run-e2e.sh tools/icon.py tools/icon-art.png tools/export-public.sh | tar -xf - -C "$out"
 # Stamp the build: a fingerprint of every app file, so the running app can tell when a newer one is published.
 stamp="$(cd "$out" && find index.html sw.js manifest.webmanifest css js art fonts icons -type f ! -name version.js | LC_ALL=C sort | xargs sha256sum | sha256sum | cut -c1-12)"
 sed -i "s/VERSION = '[^']*'/VERSION = '$stamp'/" "$out/js/version.js"
