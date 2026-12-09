@@ -24,6 +24,7 @@
   --gold:#9D7126;     /* ochre */
   --lower:#965134; --whole:#842C20; --upper:#7C1F34; --light:#663515;
   --fig:#15313D; --fig-far:#8C9AA0; --fig-prop:#B5A888;
+  --grove:#2B5238;    /* the green of the Today page, for the first box */
   --display:"Zilla Slab","Rockwell","Georgia",serif;
   --body:"Figtree","Avenir Next","Segoe UI",system-ui,sans-serif;
   --lift:max(env(safe-area-inset-bottom,0px),16px);   /* keeps the tabs clear of the bottom edge of the phone */
@@ -38,7 +39,7 @@
     --bg:#0F2731; --surface:#183743; --ink:#F3EBDC; --muted:#B8AE95; --line:#284653; --soft:#1E3E4B;
     --accent:#EB9757; --accent-ink:#15313D; --link:#F0B287; --done:#D2A24A; --done-ink:#15313D; --done-soft:#33381F;
     --gold:#D2A24A; --lower:#D08A6C; --whole:#D4675A; --upper:#D0668A; --light:#C08A5E;
-    --fig:#F3EBDC; --fig-far:#6F8791; --fig-prop:#5A7480;
+    --fig:#F3EBDC; --fig-far:#6F8791; --fig-prop:#5A7480; --grove:#8DBF98;
     color-scheme:dark;
   }
 }
@@ -46,7 +47,7 @@
   --bg:#0F2731; --surface:#183743; --ink:#F3EBDC; --muted:#B8AE95; --line:#284653; --soft:#1E3E4B;
   --accent:#EB9757; --accent-ink:#15313D; --link:#F0B287; --done:#D2A24A; --done-ink:#15313D; --done-soft:#33381F;
   --gold:#D2A24A; --lower:#D08A6C; --whole:#D4675A; --upper:#D0668A; --light:#C08A5E;
-  --fig:#F3EBDC; --fig-far:#6F8791; --fig-prop:#5A7480;
+  --fig:#F3EBDC; --fig-far:#6F8791; --fig-prop:#5A7480; --grove:#8DBF98;
   color-scheme:dark;
 }
 *{box-sizing:border-box}
@@ -99,7 +100,7 @@ main{display:flex;flex-direction:column;gap:18px;margin-top:20px}
 .solid:disabled,.ghost:disabled{opacity:.45;cursor:default}
 
 /* Today */
-.hero{position:relative;overflow:hidden;border-radius:22px;background:var(--surface);border:1px solid var(--line);padding:20px 18px 18px;border-left:8px solid var(--tone,var(--accent))}
+.hero{position:relative;overflow:hidden;border-radius:22px;background:var(--surface);border:1px solid var(--line);padding:20px 18px 18px;border-left:8px solid var(--grove)}
 .hero .topo{position:absolute;right:-70px;top:-76px;width:250px;height:250px;pointer-events:none}
 .hero .topo svg{width:100%;height:100%}
 .hero .topo .ring{fill:none;stroke:var(--line);stroke-width:1.2}
@@ -439,3 +440,14 @@ details.how{margin-top:6px}
   :root:not([data-theme="light"]) .day.moved .ring,:root:not([data-theme="light"]) .kd.moved .ring{border-color:#7FD3CC}
 }
 :root[data-theme="dark"] .day.moved .ring,:root[data-theme="dark"] .kd.moved .ring{border-color:#7FD3CC}
+
+/* Today's first box: a green edge to match the page, one tag, the session's lifts as figures, one button. */
+.hero.rich{background:linear-gradient(165deg,color-mix(in srgb,var(--grove) 13%,var(--surface)) 0,var(--surface) 58%)}
+.hero.rich .topo{right:-60px;top:-70px;width:270px;height:270px}
+.pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.pills span{font-size:13px;font-weight:700;padding:5px 12px;border-radius:99px;background:var(--grove);color:var(--surface)}
+.lifts{display:flex;gap:8px;overflow-x:auto;margin:14px -18px 0;padding:0 18px 4px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.lifts::-webkit-scrollbar{display:none}
+.lifts figure{flex:0 0 78px;margin:0;border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:4px 4px 6px;text-align:center}
+.lifts figcaption{font-size:11px;font-weight:700;line-height:1.15;color:var(--muted);min-height:38px;display:grid;place-items:center;overflow-wrap:anywhere}
+.solid.go{width:100%;display:flex;justify-content:center;align-items:center;gap:10px;font-size:18px;padding:14px 20px;box-shadow:0 4px 0 color-mix(in srgb,var(--accent) 60%,#000)}

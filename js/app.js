@@ -160,8 +160,6 @@ function gist(text) {
   return a.length >= 40 || parts.length < 2 ? a : a + ' ' + parts[1].trim();
 }
 let noteShift = 0;
-// The thirty-minute version of a session's kind of day, if the library has one.
-const quick = s => SESSIONS.find(x => x.group === 'thirty' && x.kind === s.group) || null;
 // One bar per muscle group; the line marks the target number of sets.
 const REGION = { quads: 'legs', glutes: 'legs', hams: 'legs', back: 'upper', chest: 'upper', shoulders: 'upper', arms: 'upper', core: 'core' };
 function muscleRows(m, target) {
@@ -197,13 +195,15 @@ function renderToday() {
       + '<p class="why" id="today-why">' + (st.active.pauseAt ? 'Paused at ' + clock(elapsedMs(st.active) / 1000) + '. Pick up where you left off.' : st.active.start ? 'You have a session under way. Pick up where you left off.' : 'You opened this session and have not started it yet.') + '</p>' + about(act)
       + '<div class="btns"><button class="solid" id="resume" type="button">' + (st.active.start ? 'Resume session' : 'Open session') + '</button><button class="ghost" id="cancel-active" type="button">Cancel workout</button><span id="cancel-active-ask" hidden>Cancel it? Nothing will be saved. <button class="solid" id="cancel-active-yes" type="button">Yes, cancel it</button> <button class="ghost" id="cancel-active-no" type="button">Keep it</button></span></div></section>';
   } else if (s) {
-    const last = st.history.find(h => h.sessionId === s.id);
     const nx = rec.light && rec.next && rec.next.sessionId ? byId(rec.next.sessionId) : null;
-    hero = '<section class="hero ' + tone(s) + '">' + TOPO + '<div class="eyebrow">Do this next</div><h1 id="today-title">' + esc(s.title) + '</h1>'
-      + '<div class="meta"><span>' + s.minutes + ' min</span><span>' + esc((GROUPS[s.group] || {}).short || LEAN[s.lean]) + '</span><span>' + (last ? 'Last done ' + esc(nice(last.date)) : 'New to you') + '</span></div>'
-      + '<p class="why" id="today-why">' + esc(rec.why) + '</p>' + about(s)
+    // The session's lifts as small figures. A session with nothing to draw shows no strip.
+    const lifts = libItems(s).map(i => { const ex = EXERCISES[i.ex] || {}; return { name: ex.name || i.ex, svg: figureSVG(ex.fig || i.ex, { animate: false, label: ex.name }) }; }).filter(l => l.svg);
+    const strip = lifts.length ? '<div class="lifts" id="today-lifts" role="group" aria-label="The lifts in this session">' + lifts.map(l => '<figure>' + l.svg + '<figcaption>' + esc(l.name) + '</figcaption></figure>').join('') + '</div>' : '';
+    hero = '<section class="hero rich ' + tone(s) + '">' + TOPO + '<div class="eyebrow">Do this next</div><h1 id="today-title">' + esc(s.title) + '</h1>'
+      + '<div class="pills"><span>' + s.minutes + ' min</span></div>'
+      + '<p class="why" id="today-why">' + esc(rec.why) + '</p>' + strip + about(s)
       + (nx ? '<p class="about" id="next-up"><strong>Next heavy session:</strong> ' + esc(nx.title) + ', from ' + esc(whenText(rec.next.readyAt)) + '.</p>' : '')
-      + '<div class="btns"><button class="solid" id="start-rec" data-id="' + esc(s.id) + '" type="button">Start session</button>' + (quick(s) ? '<button class="ghost" id="start-short" data-id="' + esc(quick(s).id) + '" type="button">Only have 30 min?</button>' : '') + '<a class="ghost" href="#library">Pick another</a></div></section>';
+      + '<div class="btns"><button class="solid go" id="start-rec" data-id="' + esc(s.id) + '" type="button">Start session<span aria-hidden="true">→</span></button></div></section>';
   } else {
     const nx = rec.next && rec.next.sessionId ? byId(rec.next.sessionId) : null;
     hero = '<section class="hero">' + TOPO + '<div class="eyebrow">Do this next</div><h1 id="today-title">Rest day, earned</h1>'
@@ -214,7 +214,7 @@ function renderToday() {
   const rings = d => { const seen = new Set(); for (const a of outsideSeen()) if (localDate(actEnd(a)) === d.date) seen.add(a.sport); return [...seen].slice(0, 3).map(k => '<span class="ring" title="' + esc(k) + '"></span>').join(''); };
   $('view-today').innerHTML = '<div class="wrap"><header class="top"><div class="eyebrow">' + esc(nice(today)) + '</div><h1 style="margin-top:6px">Today</h1></header><main style="margin-top:14px">' + placeControl() + hero
     + '<section class="card" id="where"><h2>Where you are</h2>' + whereRow('Legs', where.lower) + whereRow('Upper body', where.upper)
-    + '<h3 style="margin-top:16px">Last seven days</h3>'
+    + '<h3 style="margin-top:2px">Last seven days</h3>'
     + '<div class="week">' + days.map(d => '<div class="day' + (d.date === today ? ' today' : '') + (d.sessions.length ? ' lifted' : rings(d) ? ' moved' : '') + '"><div class="d">' + d.label + '</div><div class="n">' + Number(d.date.slice(8)) + '</div><div class="dots">'
       + d.sessions.map(x => '<span class="dot tone-' + esc((GROUPS[x.group] || {}).tone || 'light') + '" title="' + esc(x.title) + '"></span>').join('') + rings(d) + '</div></div>').join('') + '</div>'
     + '<div class="key" id="week-key"><span><i class="kd lifted"><b class="dot"></b></i>Lift</span><span><i class="kd moved"><b class="ring"></b></i>Ride, run, swim or other</span></div>'
@@ -743,7 +743,6 @@ document.addEventListener('click', ev => {
   if (t.closest('#pause-btn') && a) { if (a.pauseAt) resumeSession(); else pauseSession(); return syncWorkout(); }
   if (t.closest('#exit-btn') && a) { pauseSession(); hideDock(); letSleep(); toast(a.start ? 'Paused. Resume or cancel it from Today.' : 'Set aside. Resume or cancel it from Today.'); location.hash = 'today'; return route(); }
   if (t.closest('#auto-start') && a) { wakeAudio(); begin(); a.auto = true; store.save(); syncWorkout(); if (!runNext(null)) toast('Every timed step is already done.'); return; }
-  if (t.closest('#start-short')) return startSession(t.closest('#start-short').dataset.id);
   if (t.closest('#note-next')) { noteShift++; return renderToday(); }
   const plc = t.closest('#place [data-place]');
   if (plc) { store.setPlace(plc.dataset.place); return renderToday(); }

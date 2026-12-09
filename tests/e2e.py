@@ -2,6 +2,7 @@
 Covers the plan's Review Focus 1, 2, 3 and 5 plus the main path: recommend, log, save, progress, backup."""
 import datetime
 import json
+import re
 import sys
 from playwright.sync_api import sync_playwright
 
@@ -62,7 +63,11 @@ with sync_playwright() as p:
     wait_js(pg, "document.body.dataset.view === 'settings'")
     check('settings opens from the leaf in the corner', pg.locator('#sync').count() == 1 and pg.get_attribute('#open-settings', 'aria-label') == 'Settings')
     pg.click('.tabs a[href="#today"]'); wait_js(pg, "document.body.dataset.view === 'today'")
-    check('a thirty-minute version of today\'s session is one tap away', pg.get_attribute('#start-short', 'data-id') == 'squat-30', pg.locator('#start-short').count())
+    check('the first box has one way forward: Start session', pg.locator('.hero button, .hero a').count() == 1 and pg.locator('.hero #start-rec').count() == 1 and pg.locator('#start-short').count() == 0, pg.locator('.hero .btns').inner_text())
+    check('the first box draws each lift of the session as a figure', pg.locator('#today-lifts figure').count() >= 4 and pg.locator('#today-lifts figure svg.fig').count() == pg.locator('#today-lifts figure').count() and all(t.strip() for t in pg.locator('#today-lifts figcaption').all_inner_texts()), pg.locator('#today-lifts figure').count())
+    tags = [t.strip() for t in pg.locator('.hero .pills span').all_inner_texts()]
+    check('the first box carries one tag, the length of the session', len(tags) == 1 and re.fullmatch(r'\d+ min', tags[0]) is not None, tags)
+    check('the week strip sits close under the two readiness rows', pg.evaluate("(() => { const r = [...document.querySelectorAll('#where .where-row')].pop().getBoundingClientRect(), h = document.querySelector('#where h3').getBoundingClientRect(); return h.top - r.bottom; })()") <= 6)
     t0 = pg.inner_text('#note-title'); pg.click('#note-next')
     check('another field note is one tap away', pg.inner_text('#note-title') != t0)
     pg.click('.tabs a[href="#season"]'); wait_js(pg, "document.body.dataset.view === 'season'")
@@ -75,7 +80,7 @@ with sync_playwright() as p:
     check('week strip has seven days', pg.locator('.week .day').count() == 7)
     check('the key to the week strip sits directly under it, drawn with the same marks', pg.evaluate("document.querySelector('#where .week').nextElementSibling.id") == 'week-key' and pg.locator('#week-key .kd.lifted .dot').count() == 1 and pg.locator('#week-key .kd.moved .ring').count() == 1)
     check('what the session trains is one sentence', pg.inner_text('#today-about').count('.') == 1, pg.inner_text('#today-about'))
-    check('the session details sit straight under its title', pg.evaluate("document.querySelector('#today-title').nextElementSibling.className") == 'meta')
+    check('the session details sit straight under its title', pg.evaluate("document.querySelector('#today-title').nextElementSibling.className") == 'pills')
     check('the field note is drawn as a notebook page with its number', pg.locator('.note-card.notebook .nb-page').count() == 1 and 'no.' in pg.inner_text('.nb-no').lower())
     check('a field note is shown', len(pg.inner_text('#note-title')) > 3)
 
